@@ -11,7 +11,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString()
 
 const SEED = [
   { id: 's1', type: 'skill', title: 'アカウントオンボーディングブリーフ', desc: '新任CSMがアカウントを自信を持って引き継げるよう、ステークホルダーの背景から30日間のアクションプランまで、必要なすべてを提供します。', tool: 'Staircase AI', tags: ['オンボーディング&引き継ぎ'], author: '田中 CSM', createdAt: daysAgo(2), likes: 12, downloads: 34, body: '---\nname: account-onboarding-brief\ndescription: 新任CSM向けの引き継ぎブリーフを作成する\n---\n\n# 手順\n1. 対象アカウントのステークホルダーと関係性を整理する\n2. 直近90日の主要イベントを時系列でまとめる\n3. 30日間のアクションプランを提示する' },
-  { id: 's2', type: 'prompt', title: 'アカウントサマリー', desc: 'ヘルス、ARR、センチメント、リスク、拡大のシグナル、推奨される次のステップまで、あらゆる顧客の全体像を、構造化されたビューで数秒のうちに把握できます。', tool: 'Staircase AI', tags: ['アカウントヘルス'], author: '佐藤 CSM', createdAt: daysAgo(5), likes: 27, downloads: 81, body: '[アカウント名] について、ヘルス・ARR・センチメント・リスク・拡大シグナルを表形式でまとめ、推奨ネクストステップを3つ提示してください。' },
+  { id: 's2', type: 'prompt', title: 'アカウントサマリー', desc: 'ヘルス、ARR、センチメント、リスク、拡大のシグナル、推奨される次のステップまで、あらゆる顧客の全体像を、構造化されたビューで数秒のうちに把握できます。', tool: 'Staircase AI', tags: ['アカウントヘルス'], author: '佐藤 CSM', createdAt: daysAgo(5), likes: 27, downloads: 81, html: '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:32px;background:#eef4ff"><h1 style="color:#1f3a5f">アカウントサマリー(サンプル)</h1><p>ヘルス <b>82</b> / ARR <b>¥12.0M</b> / センチメント <b>Positive</b></p><button onclick="this.textContent=\'クリックされました\'">動作確認</button></body>', body: '[アカウント名] について、ヘルス・ARR・センチメント・リスク・拡大シグナルを表形式でまとめ、推奨ネクストステップを3つ提示してください。' },
   { id: 's3', type: 'prompt', title: '拡大分析', desc: 'あらゆるアカウントについて、実際のシグナルに裏付けられた最も有力な拡大機会を洗い出し、それを前進させるための優先順位付きのCSMアクションプランを提示します。', tool: 'Staircase AI', tags: ['オンボーディング&引き継ぎ'], author: '鈴木 CSM', createdAt: daysAgo(9), likes: 8, downloads: 19, body: '[アカウント名] の拡大機会を、根拠となるシグナル付きで優先順位順に挙げ、各機会へのCSMアクションを提案してください。' },
   { id: 's4', type: 'skill', title: 'CTA棚卸しレポート', desc: 'Gainsight MCPで未完了CTAを取得し、期限超過・優先度別に整理して週次の対応方針を出力します。', tool: 'Gainsight MCP', tags: ['CTA', '週次運用'], author: '高橋 CSM', createdAt: daysAgo(20), likes: 15, downloads: 42, body: '---\nname: cta-review\ndescription: 未完了CTAを棚卸しして週次の対応方針を作る\n---\n\n# 手順\n1. fetch_cta_list で未完了CTAを取得\n2. 期限超過・優先度で分類\n3. 今週対応すべきTop5を提案' },
   { id: 's5', type: 'prompt', title: '更新リスク早期検知', desc: '90日以内に更新を迎えるアカウントのヘルス推移とセンチメントを突き合わせ、リスク要因と先手のアクションを提案します。', tool: 'Gainsight MCP + Staircase AI', tags: ['更新', 'リスク'], author: '伊藤 CSM', createdAt: daysAgo(30), likes: 21, downloads: 57, body: '更新日が90日以内のアカウントを抽出し、ヘルススコア推移とセンチメントからリスク要因を分析、先手のアクションを提案してください。' },
@@ -63,16 +63,26 @@ const TOOL_TAGS = {
 }
 const TAG_TOOLS = Object.fromEntries(Object.entries(TOOL_TAGS).map(([k, v]) => [v, k]))
 
+// 添付HTMLは2つ目の <pre><code> に先頭マーカー付きで保存する(クラス/属性はCC側で除去される可能性があるため)
+const HTML_MARK = '<!--hk-html-->'
+const MAX_HTML_BYTES = 200 * 1024
+const IMG_URL_RE = /^https?:\/\/\S+\.(png|jpe?g|gif)(\?\S*)?$/i
+
 function parseArticle(a) {
   const tags = a.tags || []
   const doc = new DOMParser().parseFromString(a.body || '', 'text/html')
   // CCは本文の改行を <br> に変換して保存するため、テキスト化の前に改行へ戻す
   doc.querySelectorAll('br').forEach((br) => br.replaceWith('\n'))
-  const code = doc.querySelector('pre')
+  const pres = [...doc.querySelectorAll('pre')]
+  const htmlPre = pres.find((p) => p.textContent.trimStart().startsWith(HTML_MARK))
+  const html = htmlPre ? htmlPre.textContent.trimStart().slice(HTML_MARK.length).trim() : ''
+  const code = pres.find((p) => p !== htmlPre)
+  htmlPre?.remove()
   const desc = doc.querySelector('p')?.textContent.trim() || ''
   const body = code ? code.textContent : doc.body.textContent.trim()
   return {
-    id: String(a.id), title: a.title, desc, body,
+    id: String(a.id), title: a.title, desc, body, html,
+    thumb: a.thumb || '', authorAvatar: a.authorAvatar || '',
     type: tags.includes('hk-skill') ? 'skill' : 'prompt',
     tool: TAG_TOOLS[tags.find((t) => t.startsWith('hk-tool-'))] || 'その他',
     tags: tags.filter((t) => t !== 'hackathon' && !t.startsWith('hk-')),
@@ -101,9 +111,10 @@ function createCommunityStore() {
     },
     async create(draft) {
       const clean = (t) => t.replace(/[,&#/\\<>]/g, '').trim()
-      const content = `<p>${escapeHtml(draft.desc)}</p><pre><code>${escapeHtml(draft.body)}</code></pre>`
+      const content = `<p>${escapeHtml(draft.desc)}</p><pre><code>${escapeHtml(draft.body)}</code></pre>` +
+        (draft.html ? `<pre><code>${escapeHtml(HTML_MARK + '\n' + draft.html)}</code></pre>` : '')
       const tags = [`hk-${draft.type}`, TOOL_TAGS[draft.tool] || 'hk-tool-other', ...draft.tags.map(clean).filter(Boolean)]
-      await call('hk-article-create', { payload: { title: draft.title, content, tags } })
+      await call('hk-article-create', { payload: { title: draft.title, content, tags, featuredImage: draft.thumb || '' } })
       return null // 記事は下書きで作成され、運営が公開するまで一覧には出ない
     },
   }
@@ -154,6 +165,27 @@ export async function init(sdk) {
     return list.sort(key)
   }
 
+  // サムネ: 画像URLがあればそれを、なければ添付HTMLをスクリプト無効の縮小iframeで表示する
+  function thumbHtml(i) {
+    if (i.thumb) return `<div class="hk-thumb"><img src="${escapeHtml(i.thumb)}" alt="" loading="lazy"></div>`
+    if (i.html) return `<div class="hk-thumb"><iframe sandbox="" tabindex="-1" loading="lazy" srcdoc="${escapeHtml(i.html)}"></iframe></div>`
+    return ''
+  }
+  function authorHtml(i) {
+    const av = i.authorAvatar ? `<img class="hk-avatar" src="${escapeHtml(i.authorAvatar)}" alt="">` : '<span class="hk-avatar hk-avatar-ph"></span>'
+    return `<span class="hk-author">${av}<span>投稿者: ${escapeHtml(i.author || '不明')}</span></span>`
+  }
+  function fitThumbs() {
+    sdk.$$('.hk-thumb iframe').forEach((fr) => { fr.style.setProperty('--s', fr.parentElement.clientWidth / 1280) })
+  }
+  function openViewer(id) {
+    const it = items.find((i) => i.id === id)
+    $('.hk-viewer-title').textContent = it.title
+    // sandbox(allow-same-originなし)により、投稿HTMLはコミュニティのCookie・DOMに触れられない
+    $('.hk-frame').srcdoc = it.html
+    openOverlay('viewer')
+  }
+
   function render() {
     const list = visible()
     $('.hk-count').innerHTML = `<b>${list.length}</b> 件の${escapeHtml(props.item_label || 'プロンプト')}`
@@ -166,8 +198,10 @@ export async function init(sdk) {
       tab('プロンプト', 'prompt', 'all', f.type === 'prompt') +
       tags.map((t) => tab('# ' + t, 'all', t, f.tag === t)).join('')
 
+    requestAnimationFrame(fitThumbs)
     $('.hk-grid').innerHTML = list.length ? list.map((i) => `
       <div class="hk-card" data-id="${i.id}">
+        ${thumbHtml(i)}
         <h3 class="hk-title">
           ${i.pending ? '<span class="hk-badge" style="background:#999">承認待ち</span>' : isNew(i) ? '<span class="hk-badge">NEW</span>' : ''}${i.type === 'skill' ? '<span class="hk-badge hk-skill">SKILL</span>' : ''}${escapeHtml(i.title)}
         </h3>
@@ -175,12 +209,13 @@ export async function init(sdk) {
         <div><span class="hk-chip"><span class="hk-dot"></span>${escapeHtml(i.tool)}</span></div>
         <div>${i.tags.map((t) => `<span class="hk-chip hk-tag">${escapeHtml(t)}</span>`).join('')}</div>
         <div class="hk-meta">
-          <span>${escapeHtml(i.author)}</span>
+          ${authorHtml(i)}
           <button class="hk-like ${i.liked ? 'hk-on' : ''}" data-act="like" data-id="${i.id}">${i.liked ? '♥' : '♡'} ${i.likes}</button>
           ${i.downloads !== undefined ? `<span>⬇ ${i.downloads}</span>` : ''}
         </div>
         <div class="hk-actions">
-          <button class="hk-btn" data-act="copy" data-id="${i.id}">${i.type === 'skill' ? 'Skillをコピー' : 'プロンプトをコピー'}</button>
+          ${i.html ? `<button class="hk-btn" data-act="view-html" data-id="${i.id}">▶ ブラウザで開く</button>` : ''}
+          <button class="hk-btn ${i.html ? 'hk-ghost' : ''}" data-act="copy" data-id="${i.id}">${i.type === 'skill' ? 'Skillをコピー' : 'プロンプトをコピー'}</button>
           <button class="hk-btn hk-ghost" data-act="download" data-id="${i.id}">ダウンロード</button>
         </div>
       </div>`).join('') : '<div class="hk-empty">該当する投稿がありません</div>'
@@ -197,17 +232,23 @@ export async function init(sdk) {
   const needLogin = (e) => { console.error('[hackathon-gallery]', e); toast('操作できませんでした。ログインしているか確認してください') }
 
   function openOverlay(name) { $(`[data-ov="${name}"]`).classList.add('hk-open') }
-  function closeOverlays() { sdk.$$('.hk-overlay').forEach((o) => o.classList.remove('hk-open')) }
+  function closeOverlays() {
+    sdk.$$('.hk-overlay').forEach((o) => o.classList.remove('hk-open'))
+    $('.hk-frame').srcdoc = ''
+  }
 
   function openDetail(id) {
     const it = items.find((i) => i.id === id)
     $('.hk-detail').innerHTML = `
+      ${it.thumb ? `<img class="hk-detail-img" src="${escapeHtml(it.thumb)}" alt="">` : ''}
       <h2>${escapeHtml(it.title)}</h2>
+      <div class="hk-meta">${authorHtml(it)}<button class="hk-like ${it.liked ? 'hk-on' : ''}" data-act="like" data-id="${it.id}">${it.liked ? '♥' : '♡'} ${it.likes}</button></div>
       <p style="color:var(--muted);font-size:14px;line-height:1.8">${escapeHtml(it.desc)}</p>
       <div><span class="hk-chip"><span class="hk-dot"></span>${escapeHtml(it.tool)}</span>${it.tags.map((t) => `<span class="hk-chip hk-tag">${escapeHtml(t)}</span>`).join('')}</div>
       <pre class="hk-body">${escapeHtml(it.body)}</pre>
       <div class="hk-actions" style="margin-top:14px">
-        <button class="hk-btn" data-act="copy" data-id="${it.id}">コピー</button>
+        ${it.html ? `<button class="hk-btn" data-act="view-html" data-id="${it.id}">▶ ブラウザで開く</button>` : ''}
+        <button class="hk-btn ${it.html ? 'hk-ghost' : ''}" data-act="copy" data-id="${it.id}">コピー</button>
         <button class="hk-btn hk-ghost" data-act="download" data-id="${it.id}">ダウンロード (${escapeHtml(fileName(it))})</button>
       </div>`
     openOverlay('detail')
@@ -236,14 +277,22 @@ export async function init(sdk) {
     const v = (n) => $(`[name="${n}"]`).value.trim()
     const draft = {
       type: v('type'), title: v('title'), desc: v('desc'), tool: v('tool'), body: v('body'),
+      thumb: v('thumb'), html: '',
       tags: v('tags').split(/[,、]/).map((s) => s.trim()).filter(Boolean).slice(0, 3),
     }
-    const err = !draft.title ? 'タイトルを入力してください' : !draft.desc ? '概要を入力してください' : !draft.body ? '本文を入力してください' : ''
+    const file = $('[name="htmlfile"]').files[0]
+    let err = !draft.title ? 'タイトルを入力してください' : !draft.desc ? '概要を入力してください' : !draft.body ? '本文を入力してください' : ''
+    if (!err && draft.thumb && !IMG_URL_RE.test(draft.thumb)) err = 'サムネイルは png / jpg / gif の画像URL(https://...)を入力してください'
+    if (!err && file) {
+      if (!/\.html?$/i.test(file.name)) err = '添付できるのは .html ファイルのみです'
+      else if (file.size > MAX_HTML_BYTES) err = `HTMLファイルは ${MAX_HTML_BYTES / 1024}KB 以下にしてください`
+      else draft.html = (await file.text()).trim()
+    }
     $('.hk-err').textContent = err
     if (err) return
     try { await store.create(draft) } catch (err) { return needLogin(err) }
     closeOverlays()
-    ;['title', 'desc', 'tags', 'body'].forEach((n) => { $(`[name="${n}"]`).value = '' })
+    ;['title', 'desc', 'tags', 'body', 'thumb', 'htmlfile'].forEach((n) => { $(`[name="${n}"]`).value = '' })
     toast('投稿しました(運営の承認後に公開されます)')
     await reload()
   }
@@ -256,7 +305,16 @@ export async function init(sdk) {
     if (actEl) {
       const { act, id } = actEl.dataset
       e.stopPropagation()
-      if (act === 'like') { try { const r = await store.toggleLike(id); Object.assign(items.find((i) => i.id === id), r); return render() } catch (err) { return needLogin(err) } }
+      if (act === 'like') {
+        try {
+          const r = await store.toggleLike(id)
+          Object.assign(items.find((i) => i.id === id), r)
+          render()
+          if ($('[data-ov="detail"]').classList.contains('hk-open')) openDetail(id)
+          return
+        } catch (err) { return needLogin(err) }
+      }
+      if (act === 'view-html') return openViewer(id)
       if (act === 'copy') return copy(id)
       if (act === 'download') return download(id)
       if (act === 'open-post') return openOverlay('post')
@@ -270,6 +328,7 @@ export async function init(sdk) {
   $('.hk-search').addEventListener('input', (e) => { f.q = e.target.value; render() })
   $('.hk-sort').addEventListener('change', (e) => { f.sort = e.target.value; render() })
 
+  window.addEventListener('resize', fitThumbs)
   applyProps()
   sdk.on('propsChanged', (p) => { props = p || {}; applyProps(); render() })
   await reload()

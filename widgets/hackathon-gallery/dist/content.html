@@ -56,6 +56,16 @@
   .hk .hk-tab, .hk .hk-like, .hk .x, .hk .hk-x { width: auto !important; }
   .hk .hk-meta { flex-wrap: wrap; }
   .hk .hk-actions .hk-btn { flex: 1; }
+  .hk .hk-thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; margin: -24px -24px 16px; border-radius: 16px 16px 0 0; background: #eef4ff; }
+  .hk .hk-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hk .hk-thumb iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; background: #fff; pointer-events: none; transform: scale(var(--s, .25)); transform-origin: 0 0; }
+  .hk .hk-detail-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; display: block; }
+  .hk .hk-author { display: inline-flex; align-items: center; gap: 6px; }
+  .hk .hk-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; }
+  .hk .hk-avatar-ph { background: var(--chip-bg); display: inline-block; }
+  .hk .hk-modal.hk-viewer { max-width: 1100px; height: 90vh; display: flex; flex-direction: column; padding: 20px; }
+  .hk .hk-viewer h2 { font-size: 16px; margin: 0 40px 12px 0; }
+  .hk .hk-frame { flex: 1; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 </style>
 
 <div class="hk">
@@ -74,6 +84,8 @@
 
 <div class="hk-overlay" data-ov="detail"><div class="hk-modal"><button class="hk-x" data-act="close">×</button><div class="hk-detail"></div></div></div>
 
+<div class="hk-overlay" data-ov="viewer"><div class="hk-modal hk-viewer"><button class="hk-x" data-act="close">×</button><h2 class="hk-viewer-title"></h2><iframe class="hk-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe></div></div>
+
 <div class="hk-overlay" data-ov="post">
   <div class="hk-modal">
     <button class="hk-x" data-act="close">×</button>
@@ -90,6 +102,10 @@
     <input type="text" name="tags" placeholder="アカウントヘルス, 更新">
     <label>本文 <small>(プロンプト本文、または SKILL.md の全文)</small></label>
     <textarea name="body"></textarea>
+    <label>HTMLを添付 <small>(任意・.html、200KB以下。カードの「ブラウザで開く」で表示されます)</small></label>
+    <input type="file" name="htmlfile" accept=".html,.htm,text/html">
+    <label>サムネイル画像URL <small>(任意・png/jpg/gif のURL。未指定でHTML添付時は自動でプレビューを表示)</small></label>
+    <input type="text" name="thumb" placeholder="https://example.com/thumbnail.png">
     <div class="hk-warn">⚠️ 顧客名・顧客データ・認証情報・社外秘情報は含めないでください。投稿は運営の確認後に公開されます。</div>
     <div class="hk-err"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
