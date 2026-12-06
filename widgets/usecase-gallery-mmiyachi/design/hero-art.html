@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8">
+<!-- Hero background art (no text). Inverse surface: Deep Blue "Dark" gradient + brand shapes (soft circles, concentric rings, line with dots).
+     Render: python3 scripts/export_static.py design/hero-art.html --size 1920x420 --out dist/images/hero -->
+<style>
+:root{--deep:#0D2538;--d700:#153D5E;--d500:#22649F;--eb:#2468ED;--eb300:#96BAE9;--uni:#D8C5EF;--grape:#4E5BCA;--peach:#FDDFCE}
+html,body{margin:0;width:1920px;height:420px;overflow:hidden}
+.art{position:relative;width:1920px;height:420px;background:linear-gradient(90deg,#0E2F49 0%,#153D5E 100%);overflow:hidden}
+.c{position:absolute;border-radius:50%}
+.soft{filter:blur(2px)}
+.c1{width:760px;height:760px;right:-170px;top:-130px;background:var(--grape);opacity:.55}
+.c2{width:520px;height:520px;right:150px;top:120px;background:var(--eb);opacity:.38}
+.c3{width:300px;height:300px;right:-40px;top:250px;background:var(--uni);opacity:.55}
+.c4{width:200px;height:200px;left:-60px;top:-70px;background:var(--d500);opacity:.55}
+.ring{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.16)}
+.r1{width:420px;height:420px;right:90px;top:-60px}
+.r2{width:640px;height:640px;right:-20px;top:-170px;border-color:rgba(150,186,233,.18)}
+.r3{width:880px;height:880px;right:-140px;top:-280px;border-color:rgba(255,255,255,.08)}
+svg{position:absolute;left:0;bottom:0}
+</style>
+<div class="art">
+  <div class="c c4 soft"></div>
+  <div class="c c1 soft"></div><div class="c c2 soft"></div><div class="c c3 soft"></div>
+  <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <svg width="760" height="160" viewBox="0 0 760 160" fill="none"><path d="M-10 150 C 170 150, 260 60, 420 52 S 660 70, 770 10" stroke="rgba(150,186,233,.55)" stroke-width="2"/>
+    <circle cx="215" cy="104" r="6" fill="#96BAE9"/><circle cx="420" cy="52" r="5" fill="#FFFFFF" opacity=".85"/><circle cx="610" cy="62" r="4" fill="#96BAE9" opacity=".8"/></svg>
+</div>

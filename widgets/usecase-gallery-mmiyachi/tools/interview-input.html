@@ -1,0 +1,234 @@
+<title>事例インタビュー入稿</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Gainsightブランド(Deep Blue / Electric Blue / Bone)。単一のライトな見た目を意図的に採用。 */
+:root{color-scheme:light;--deep:#0D2538;--d700:#153D5E;--eb:#2468ED;--eb300:#96BAE9;--eb50:#E9F4FF;--bone:#F5F1EA;--bone300:#D5CEC3;--peach:#FDDFCE;--muted:#5F6C7A}
+body{margin:0;background:#fff;color:var(--deep);font-family:'Montserrat','Noto Sans JP',sans-serif;line-height:1.6;letter-spacing:-.01em;padding-block:0 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:28px max(16px,env(safe-area-inset-left,0px));background:var(--d700);color:#fff}
+.wrap{max-width:1280px;margin:0 auto}
+.top h1{margin:0 0 6px;font-size:1.75rem;font-weight:500;letter-spacing:-.02em}.top h1 b{color:var(--eb300);font-weight:700}
+.top p{margin:0;color:rgba(255,255,255,.85);font-size:.875rem;max-width:760px}
+.eyebrow{font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--eb300);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:28px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+fieldset{border:0;margin:0;padding:24px;background:var(--bone);border-radius:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+legend{font-weight:700;font-size:1.0625rem;padding:0;margin-bottom:4px;float:left;width:100%}legend+*{clear:both}
+label{font-size:.8125rem;font-weight:600;display:flex;flex-direction:column;gap:6px}
+label em{font-style:normal;font-size:.625rem;background:var(--peach);border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:700}
+input,textarea,select{font:inherit;font-size:.9375rem;color:var(--deep);background:#fff;border:1px solid var(--bone300);border-radius:16px;padding:10px 14px;width:100%;box-sizing:border-box;letter-spacing:-.01em}
+textarea{resize:vertical;line-height:1.7}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--eb300);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:.8125rem;font-weight:500;border:1px solid var(--bone300);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--eb);border-color:var(--eb);color:#fff}
+.chk{flex-direction:row;align-items:center;font-weight:500;font-size:.8125rem;gap:8px;color:var(--muted)}.chk input{width:18px;height:18px;accent-color:var(--eb)}
+small{color:var(--muted);font-size:.75rem;font-weight:400}
+.out{position:sticky;top:12px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:#fff;border:1px solid rgba(13,37,56,.1);border-radius:24px;padding:20px;box-shadow:0 12px 24px rgba(13,37,56,.06)}
+.card h3{margin:0 0 10px;font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--d700)}
+.val{font-size:.9375rem;font-weight:600;word-break:break-all}
+.btn{font:inherit;font-weight:600;font-size:.875rem;border:1.5px solid transparent;border-radius:999px;padding:10px 20px;cursor:pointer;background:var(--eb);color:#fff}
+.btn.ghost{background:transparent;color:var(--deep);border-color:var(--bone300)}.btn.dark{background:var(--deep)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 16px;max-height:220px;overflow:auto;font-size:.75rem;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+.prev{border:1px solid rgba(13,37,56,.1);border-radius:16px;padding:18px 22px;max-height:460px;overflow:auto;font-size:.875rem;line-height:1.8;background:#fff}
+.prev h2{font-size:1.0625rem;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--deep)}.prev h2:first-child{margin-top:0}.prev p{margin:0 0 8px}
+.steps{margin:0;padding-left:1.2em;font-size:.8125rem;line-height:1.9}
+.warn{background:var(--peach);border-radius:16px;padding:10px 14px;font-size:.8125rem;font-weight:500}
+.toast{font-size:.8125rem;font-weight:600;color:var(--eb);min-height:1.2em}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.out{position:static}.kpi{grid-template-columns:1fr}}
+</style>
+
+<div class="top"><div class="wrap"><p class="eyebrow">Interview article input</p><h1>事例インタビュー<b>入稿</b></h1>
+<p>入力すると、CCの記事の「タイトル・タグ・本文」を作ります。本文は、ウィジェットが事例ページとして表示できる決まった見出しで作られます。画像・動画は、記事を登録したあと、管理画面で直接貼ってください。</p></div></div>
+
+<div class="wrap grid">
+<form class="col" id="f" onsubmit="return false">
+  <fieldset><legend>事例の基本</legend>
+    <label>タイトル<input id="title" placeholder="例: Journey Orchestrator で導入90日の接点を標準化"></label>
+    <label>概要(一覧のカードに表示。100文字程度)<textarea id="summary" rows="2"></textarea></label>
+  </fieldset>
+  <fieldset><legend>お客様情報</legend>
+    <div class="row"><label>企業名<input id="company"></label>
+    <label>業種<select id="industry"></select></label>
+    <label>従業員規模<select id="size"></select></label></div>
+  </fieldset>
+  <fieldset><legend>成果ハイライト(最大3つ)</legend>
+    <div class="kpi"><label>数値<input data-kv="0" placeholder="-40%"></label><label>ラベル<input data-kl="0" placeholder="立ち上げ工数"></label></div>
+    <div class="kpi"><label>数値<input data-kv="1"></label><label>ラベル<input data-kl="1"></label></div>
+    <div class="kpi"><label>数値<input data-kv="2"></label><label>ラベル<input data-kl="2"></label></div>
+  </fieldset>
+  <fieldset><legend>顧客プロフィール(写真は管理画面で貼る)</legend>
+    <div class="row"><label>氏名<input id="pname"></label><label>役職・部署<input id="prole"></label></div>
+    <label>プロフィール<textarea id="pbio" rows="3"></textarea></label>
+  </fieldset>
+  <fieldset><legend>Gainsight コメント</legend>
+    <label>おすすめコメント<textarea id="comment" rows="3" placeholder="〜のところが素晴らしいです。こういう方はぜひ参考に実践してください!"></textarea></label>
+  </fieldset>
+  <fieldset><legend>タグ(一覧の絞り込みに使われます)</legend>
+    <div><small>目的カテゴリ</small><div class="chips" id="purpose"></div></div>
+    <div><small>プロダクト</small><div class="chips" id="product"></div></div>
+    <label>使用した機能(カンマ区切り)<input id="feature" placeholder="Rules Engine, Scorecards"></label>
+  </fieldset>
+  <fieldset><legend>本文(見出しごとに入力)</legend>
+    <div id="secs"></div>
+  </fieldset>
+</form>
+
+<div class="out">
+  <div class="card"><h3>1. タイトル</h3><div class="val" id="o-title">-</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="title">タイトルをコピー</button></div></div>
+  <div class="card"><h3>2. タグ(カンマ区切り)</h3><div class="val" id="o-tags">-</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="tags">タグをコピー</button></div></div>
+  <div class="card"><h3>3. 本文</h3>
+    <div class="prev" id="prev"></div>
+    <label style="margin-top:12px;max-width:260px">カテゴリID(MCP用JSONに入ります)<input id="catid" inputmode="numeric" placeholder="例: 120"></label>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-copy="html">本文のHTMLをコピー</button><button class="btn dark" data-copy="rich">プレビューをそのままコピー</button><button class="btn ghost" data-copy="json">MCP用JSONをコピー</button></div>
+    <div class="toast" id="toast" role="status"></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:.8125rem;font-weight:600">本文のHTML(確認用)</summary><pre id="o-html" style="margin-top:8px"></pre></details>
+  </div>
+  <div class="card"><h3>管理画面への貼り付け手順</h3>
+    <ol class="steps"><li>管理画面で、カテゴリ「活用ユースケース集」に新しい記事を作る(下書き)。</li><li>上の「タイトル」を貼る。</li><li>「本文のHTMLをコピー」を、エディタのソースコード表示に貼る。ソース表示がなければ、「プレビューをそのままコピー」を本文に貼る。</li><li>「タグ」を貼る(1つずつ追加する場合があります)。</li><li>【…をここに挿入】の行を、担当者の写真・画像・動画に置き換える。</li><li>内容を確認して公開する。</li></ol>
+    <p class="warn" style="margin:12px 0 0">見出しの名前(事例の概要・顧客プロフィール・目的 など)は変えないでください。一覧のページが、この名前で読み取ります。「【…をここに挿入】」の行は、残っていても表示されません。</p>
+  </div>
+</div>
+</div>
+
+<script>
+// 事例インタビュー記事の「入稿ルール」。入力画面(Artifacts)が本文を作り、ウィジェットが同じルールで読み取って表示する。
+// 見出し(<h2>)の名前が目印。画像・動画は、記事を登録したあとに管理画面で直接貼る(貼る位置に「【…をここに挿入】」の行を入れておく)。
+//
+//   <h2>事例の概要</h2><p>…</p>
+//   <h2>お客様情報</h2><ul><li>企業名: …</li><li>業種: …</li><li>従業員規模: …</li></ul>
+//   <h2>成果ハイライト</h2><ul><li><strong>-40%</strong> 立ち上げ工数</li>…</ul>
+//   <h2>顧客プロフィール</h2><p>【担当者の写真をここに挿入】</p><p><strong>氏名</strong>(役職)</p><p>プロフィール</p>
+//   <h2>Gainsightコメント</h2><p>【顔写真をここに挿入(任意)】</p><p>コメント</p>
+//   <h2>目的</h2> / <h2>当時の課題</h2> / <h2>取り組み・工夫のポイント</h2> / <h2>構成と手順</h2> / <h2>成果</h2>
+//   タグ: 目的カテゴリ・プロダクト・機能 + 「事例インタビュー」(種別の目印)
+
+const INTERVIEW_TAG = '事例インタビュー'
+const SECTION_TITLES = ['目的', '当時の課題', '取り組み・工夫のポイント', '構成と手順', '成果']
+const PLACEHOLDER_RE = /^【[^】]*挿入[^】]*】$/
+
+const fEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
+const fUnesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+const fParas = (t) => String(t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean)
+const fP = (t) => fParas(t).map((p) => `<p>${fEsc(p)}</p>`).join('')
+const fText = (html) => fUnesc(String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|h\d|li|div)>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n').trim()
+
+/** 入力画面の値 → CC記事(title / content / tags)。 */
+function buildInterviewArticle(d) {
+  const ph = (t) => `<p>${fEsc(t)}</p>`
+  const sec = (title, text, media) => (text || media ? `<h2>${fEsc(title)}</h2>${fP(text)}${media ? ph('【画像・動画をここに挿入】') : ''}` : '')
+  const kpis = (d.kpis || []).filter((k) => k[0] && k[1])
+  const s = d.sections || {}
+  const content = [
+    d.summary ? `<h2>事例の概要</h2>${fP(d.summary)}` : '',
+    `<h2>お客様情報</h2><ul><li>企業名: ${fEsc(d.company)}</li>${d.industry ? `<li>業種: ${fEsc(d.industry)}</li>` : ''}${d.size ? `<li>従業員規模: ${fEsc(d.size)}</li>` : ''}</ul>`,
+    kpis.length ? `<h2>成果ハイライト</h2><ul>${kpis.map((k) => `<li><strong>${fEsc(k[0])}</strong> ${fEsc(k[1])}</li>`).join('')}</ul>` : '',
+    `<h2>顧客プロフィール</h2>${ph('【担当者の写真をここに挿入】')}<p><strong>${fEsc(d.profile?.name)}</strong>${d.profile?.role ? `(${fEsc(d.profile.role)})` : ''}</p>${fP(d.profile?.bio)}`,
+    d.comment ? `<h2>Gainsightコメント</h2>${ph('【コメントする方の顔写真をここに挿入(任意)】')}${fP(d.comment)}` : '',
+    sec('目的', s.goal, s.goalMedia),
+    sec('当時の課題', s.challenge, s.challengeMedia),
+    sec('取り組み・工夫のポイント', s.approach, s.approachMedia),
+    sec('構成と手順', s.steps, s.stepsMedia),
+    sec('成果', s.result, s.resultMedia),
+  ].join('')
+  const t = d.tags || {}
+  return { title: d.title, content, tags: [...(t.purpose || []), ...(t.product || []), ...(t.feature || []), INTERVIEW_TAG] }
+}
+
+/** 管理画面で貼られた画像・動画を含む本文を、安全な要素だけに絞る(スクリプト・イベント属性・不明な要素は除去)。 */
+const ALLOWED = new Set(['P', 'BR', 'H3', 'H4', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U', 'A', 'IMG', 'FIGURE', 'FIGCAPTION', 'BLOCKQUOTE', 'PRE', 'CODE', 'VIDEO', 'SOURCE', 'IFRAME', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'HR'])
+const EMBED_HOSTS = /^https:\/\/(www\.youtube\.com\/embed\/|www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|fast\.wistia\.net\/embed\/|www\.loom\.com\/embed\/)/
+const safeUrl = (u) => /^https?:\/\//i.test(String(u || '').trim())
+const safeImg = (u) => (safeUrl(u) || /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(String(u || '').trim()) ? String(u).trim() : '')
+function sanitizeHtml(html) {
+  const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html')
+  const out = document.createElement('div')
+  const walk = (src, dst) => {
+    src.childNodes.forEach((n) => {
+      if (n.nodeType === 3) { dst.append(document.createTextNode(n.textContent)); return }
+      if (n.nodeType !== 1) return
+      const tag = n.tagName
+      if (!ALLOWED.has(tag)) { if (!['SCRIPT', 'STYLE', 'OBJECT', 'EMBED', 'FORM'].includes(tag)) walk(n, dst); return } // 不明な要素は中身だけ残す
+      if (tag === 'P' && PLACEHOLDER_RE.test(n.textContent.trim())) return // 挿入位置の目印は表示しない
+      if (tag === 'IMG') { const iu = safeImg(n.getAttribute('src')); if (!iu) return; const im = document.createElement('img'); im.src = iu; im.alt = n.getAttribute('alt') || ''; im.loading = 'lazy'; dst.append(im); return }
+      if (tag === 'IFRAME') { const u = n.getAttribute('src') || ''; if (!EMBED_HOSTS.test(u)) return; const f = document.createElement('iframe'); f.src = u; f.setAttribute('allowfullscreen', ''); f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation'); f.setAttribute('title', n.getAttribute('title') || 'video'); dst.append(f); return }
+      if (tag === 'SOURCE') { if (!safeUrl(n.getAttribute('src'))) return; const so = document.createElement('source'); so.src = n.getAttribute('src'); const ty = n.getAttribute('type'); if (ty) so.type = ty; dst.append(so); return }
+      const el = document.createElement(tag.toLowerCase())
+      if (tag === 'A') { const h = n.getAttribute('href'); if (safeUrl(h)) { el.href = h; el.target = '_blank'; el.rel = 'noopener noreferrer' } }
+      if (tag === 'VIDEO') { if (safeUrl(n.getAttribute('src'))) el.src = n.getAttribute('src'); el.controls = true; el.preload = 'metadata' }
+      walk(n, el)
+      if (tag === 'P' && !el.textContent.trim() && !el.querySelector('img,video,iframe')) return
+      dst.append(el)
+    })
+  }
+  walk(doc.body, out)
+  return out.innerHTML
+}
+
+/** CC記事の本文 → 表示用の構造。見つからない部分は空のまま。 */
+function parseInterviewArticle(html) {
+  const out = { summary: '', company: '', industry: '', size: '', kpis: [], profile: null, comment: null, sections: [] }
+  const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
+  parts.forEach((part) => {
+    const m = /^([\s\S]*?)<\/h2>([\s\S]*)$/i.exec(part)
+    if (!m) return
+    const title = fText(m[1]).trim()
+    const body = m[2]
+    if (title === '事例の概要') out.summary = fText(body)
+    else if (title === 'お客様情報') {
+      const li = (label) => { const x = new RegExp(label + ':\\s*([^<\\n]*)').exec(fUnesc(body.replace(/<[^>]+>/g, '\n'))); return x ? x[1].trim() : '' }
+      out.company = li('企業名'); out.industry = li('業種'); out.size = li('従業員規模')
+    } else if (title === '成果ハイライト') {
+      out.kpis = [...body.matchAll(/<li[^>]*>\s*<strong>([^<]*)<\/strong>\s*([^<]*)<\/li>/g)].map((x) => [fUnesc(x[1]).trim(), fUnesc(x[2]).trim()])
+    } else if (title === '顧客プロフィール') {
+      const img = /<img[^>]*src="([^"]+)"/i.exec(body)
+      const nm = /<strong>([^<]*)<\/strong>\s*(?:[(（]([^)）<]*)[)）])?/i.exec(body)
+      const bio = fText(body.replace(/<img[^>]*>/gi, '').replace(/<p[^>]*>\s*<strong>[\s\S]*?<\/p>/i, '').replace(/<p[^>]*>【[^】]*挿入[^】]*】<\/p>/g, ''))
+      out.profile = { photo: img ? safeImg(fUnesc(img[1])) : '', name: nm ? fUnesc(nm[1]).trim() : '', role: nm && nm[2] ? fUnesc(nm[2]).trim() : '', bio }
+    } else if (title === 'Gainsightコメント') {
+      const img = /<img[^>]*src="([^"]+)"/i.exec(body)
+      out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(/<p[^>]*>【[^】]*挿入[^】]*】<\/p>/g, '')) }
+    } else {
+      out.sections.push({ title, html: sanitizeHtml(body) })
+    }
+  })
+  return out
+}
+
+const INDUSTRIES=['SaaS','IT サービス','製造業','金融','通信','EC','小売','ヘルスケア','その他'];
+const SIZES=['〜100名','100〜300名','300〜1,000名','1,000名以上'];
+const PURPOSES=['AI活用','オンボーディング自動化','チャーン防止','顧客ヘルス可視化','更新率向上','顧客コミュニティ活性化'];
+const PRODUCTS=['カスタマーサクセス','Staircase AI','カスタマーコミュニティ','Skilljar','PX'];
+const SECS=[['goal','目的','この事例の目的を書いてください。'],['challenge','当時の課題','導入前に抱えていた課題を書いてください。'],['approach','取り組み・工夫のポイント','取り組みの内容と、工夫した点を書いてください。'],['steps','構成と手順','実際の設定の手順を書いてください。'],['result','成果','得られた成果を書いてください。']];
+const $=(s)=>document.querySelector(s);
+const state={purpose:new Set(),product:new Set()};
+const opt=(a)=>'<option value="">選択してください</option>'+a.map(x=>`<option>${x}</option>`).join('');
+$('#industry').innerHTML=opt(INDUSTRIES);$('#size').innerHTML=opt(SIZES);
+const chips=(id,list,set)=>{$(id).innerHTML=list.map(v=>`<button type="button" class="chip" aria-pressed="false" data-v="${v}">${v}</button>`).join('');$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);b.setAttribute('aria-pressed',String(set.has(v)));update()})};
+chips('#purpose',PURPOSES,state.purpose);chips('#product',PRODUCTS,state.product);
+$('#secs').innerHTML=SECS.map(([k,t,ph])=>`<label style="margin-bottom:14px">${t}<textarea id="s-${k}" rows="4" placeholder="${ph}"></textarea><span class="chk"><input type="checkbox" id="m-${k}"><span>この下に、画像・動画を入れる位置を作る</span></span></label>`).join('');
+const KEY='uc-interview-input-v1';
+const ids=['catid','title','summary','company','industry','size','pname','prole','pbio','comment','feature',...SECS.map(s=>'s-'+s[0])];
+function data(){const kv=[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()]);const s={};SECS.forEach(([k])=>{s[k]=$('#s-'+k).value.trim();s[k+'Media']=$('#m-'+k).checked});
+ return {title:$('#title').value.trim(),summary:$('#summary').value.trim(),company:$('#company').value.trim(),industry:$('#industry').value,size:$('#size').value,kpis:kv,profile:{name:$('#pname').value.trim(),role:$('#prole').value.trim(),bio:$('#pbio').value.trim()},comment:$('#comment').value.trim(),sections:s,tags:{purpose:[...state.purpose],product:[...state.product],feature:$('#feature').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean)}}}
+let art=null;
+function update(){const d=data();art=buildInterviewArticle(d);$('#o-title').textContent=art.title||'-';$('#o-tags').textContent=art.tags.join(', ');$('#prev').innerHTML=art.content;$('#o-html').textContent=art.content;
+ try{localStorage.setItem(KEY,JSON.stringify({d,p:[...state.purpose],pr:[...state.product],cat:$('#catid').value}))}catch(e){}}
+document.addEventListener('input',update);
+function restore(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(!r)return;const d=r.d;
+ ['title','summary','company','industry','size','feature','comment'].forEach(k=>{$('#'+k).value=d[k]||''});$('#pname').value=d.profile?.name||'';$('#prole').value=d.profile?.role||'';$('#pbio').value=d.profile?.bio||'';
+ d.kpis?.forEach((k,i)=>{$(`[data-kv="${i}"]`).value=k[0]||'';$(`[data-kl="${i}"]`).value=k[1]||''});SECS.forEach(([k])=>{$('#s-'+k).value=d.sections?.[k]||'';$('#m-'+k).checked=!!d.sections?.[k+'Media']});
+ $('#catid').value=r.cat||'';(r.p||[]).forEach(v=>state.purpose.add(v));(r.pr||[]).forEach(v=>state.product.add(v));document.querySelectorAll('.chip').forEach(b=>{const set=b.parentElement.id==='purpose'?state.purpose:state.product;b.setAttribute('aria-pressed',String(set.has(b.dataset.v)))})}catch(e){}}
+restore();update();
+const toast=(m)=>{$('#toast').textContent=m;setTimeout(()=>{$('#toast').textContent=''},2500)};
+async function copy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}t.remove();return ok}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;let ok=false;
+ if(k==='title')ok=await copy(art.title);else if(k==='tags')ok=await copy(art.tags.join(', '));else if(k==='html')ok=await copy(art.content);
+ else if(k==='json')ok=await copy(JSON.stringify({title:art.title,content:art.content,tags:art.tags,categoryId:Number($('#catid').value)||null},null,2));
+ else if(k==='rich'){const r=document.createRange();r.selectNodeContents($('#prev'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch(e2){}s.removeAllRanges()}
+ toast(ok?'コピーしました':'コピーできませんでした。内容を選択して手動でコピーしてください')});
+</script>

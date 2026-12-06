@@ -1,0 +1,76 @@
+{
+  "connectors": [
+    {
+      "name": "Use Case Submit (mmiyachi)",
+      "permalink": "usecase-submit-mmiyachi",
+      "url": "https://api2-us-west-2.insided.com/v2/articles/create",
+      "method": "POST",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "overridable": false
+        }
+      ],
+      "query_parameters": [
+        {
+          "key": "authorId",
+          "value": "{{ user.id }}",
+          "overridable": false
+        },
+        {
+          "key": "moderatorId",
+          "value": "{{ get_variable('cc_moderator_id') }}",
+          "overridable": false
+        }
+      ],
+      "authentication": {
+        "type": "oauth_client_credentials",
+        "config": {
+          "client_id": "{{ get_secret('cc_api_client_id') }}",
+          "client_secret": "{{ get_secret('cc_api_client_secret') }}",
+          "token_url": "https://api2-us-west-2.insided.com/oauth2/token",
+          "scope": "write"
+        }
+      },
+      "request_body": "{% set p = body_text | from_json %}{\"title\": {{ p.title | tojson }}, \"content\": {{ p.content | tojson }}, \"categoryId\": {{ (p.categoryId or 0) | int }}, \"tags\": {{ p.tags | tojson }}{% if p.featuredImage %}, \"featuredImage\": {{ p.featuredImage | tojson }}, \"featuredImageAltText\": {{ p.featuredImageAltText | tojson }}{% endif %}}",
+      "response_body": "{% if response.status_code == 201 %}{\"ok\": true}{% else %}{\"ok\": false, \"status\": {{ response.status_code }}}{% endif %}",
+      "response_content_type": "application/json"
+    },
+    {
+      "name": "Use Case List (mmiyachi)",
+      "permalink": "usecase-articles-list-mmiyachi",
+      "url": "https://api2-us-west-2.insided.com/v2/categories/{{ pathParams.category_id }}/articles",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json",
+          "overridable": false
+        }
+      ],
+      "query_parameters": [
+        {
+          "key": "pageSize",
+          "value": "100",
+          "overridable": false
+        }
+      ],
+      "authentication": {
+        "type": "oauth_client_credentials",
+        "config": {
+          "client_id": "{{ get_secret('cc_api_client_id') }}",
+          "client_secret": "{{ get_secret('cc_api_client_secret') }}",
+          "token_url": "https://api2-us-west-2.insided.com/oauth2/token",
+          "scope": "read write"
+        }
+      },
+      "response_content_type": "application/json",
+      "path_parameters": [
+        {
+          "key": "category_id"
+        }
+      ]
+    }
+  ]
+}
