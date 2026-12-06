@@ -1,7 +1,7 @@
 {
   "title": "Use Case Gallery",
   "description": "Gainsight製品の活用事例を、目的(AI活用を含む)・プロダクト・機能で絞り込める全幅ギャラリー。ヒーロー画像付きの一覧と、幅広の事例詳細ビューを含みます。",
-  "category": "custom",
+  "category": "Custom",
   "containers": [
     "Full width"
   ],
