@@ -17,6 +17,8 @@ const titleHtml = (t) => esc(t).replace(/\*(.+?)\*/g, '<strong>$1</strong>')
 const paras = (t) => String(t || '').split(/\n{1,}/).map((x) => x.trim()).filter(Boolean)
 const unesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 const HTML_MARK = '<!--hk-html-->'
+// プロンプト欄が空のとき、記事のプロンプト欄に表示する案内
+const NO_PROMPT = '完成系イメージを見て、やりたいと思ったら「いいね！」を押してください！いいねの賛同数が多ければプロンプトを作ります。'
 /** 記事本文(HTML)から AI 事例のプロンプト/SKILL と添付HTMLを取り出す。<pre><code> の先頭が HTML_MARK ならHTML添付、それ以外の最初の <pre> が本文。 */
 export function parseAiBody(content) {
   const out = { body: '', html: '' }
@@ -46,7 +48,8 @@ function tagsToAxes(tags) {
 function aiFromContent(r) {
   const p = parseAiBody(r.firstPost?.content || r.content || '')
   const names = (r.tags || r.firstPost?.tags || []).map((t) => (typeof t === 'string' ? t : t?.name || ''))
-  if (!(p.body || p.html) || !names.includes('AI活用')) return {}
+  const hasPromptHead = /<h2[^>]*>\s*(プロンプト|SKILL\.md)\s*<\/h2>/i.test(r.firstPost?.content || r.content || '')
+  if (!(p.body || p.html || hasPromptHead) || !names.includes('AI活用')) return {}
   return { ai: { kind: names.includes('Skill') ? 'Skill' : 'プロンプト', tool: names.find((n) => AI_TOOLS.includes(n)) || '', body: p.body, html: p.html } }
 }
 /* ---- コネクタ(記事一覧API)の結果を事例に変換する ---- */
@@ -175,7 +178,7 @@ export function buildArticle(c) {
   if (c.ai) {
     const sec = (h, t) => (t ? `<h2>${esc(h)}</h2>${paras(t).map((p) => `<p>${esc(p)}</p>`).join('')}` : '')
     content = sec('概要', c.summary) + sec('目的', c.goal) +
-      `<h2>${c.ai.kind === 'Skill' ? 'SKILL.md' : 'プロンプト'}</h2><pre><code>${esc(c.ai.body)}</code></pre>` +
+      `<h2>${c.ai.kind === 'Skill' ? 'SKILL.md' : 'プロンプト'}</h2>${c.ai.body ? `<pre><code>${esc(c.ai.body)}</code></pre>` : `<p>${esc(NO_PROMPT)}</p>`}` +
       (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${esc(c.ai.html)}</code></pre>` : '') +
       sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips) +
       // 執筆者情報(記事の右の「執筆者」欄に表示。読み込み時は parseAiSections が取り出す)
@@ -229,14 +232,17 @@ export function mount({ $, props, cases, syncHash, submit }) {
     try {
       if (c.topicId && typeof web !== 'undefined') { // 実際の記事: CC標準のいいね(ログイン中のユーザー)
         const art = web.Content.Article(c.topicId)
-        await (was ? art.unlike() : art.like())
+        // 現在のユーザーの取得に失敗する環境があるため、ユーザーIDを明示して渡す
+        const me = await withTimeout(web.Context.User(), 8000).catch(() => null)
+        const uid = me && me.userId != null ? String(me.userId) : undefined
+        await (was ? art.unlike(uid) : art.like(uid))
       }
       saveLikes()
     } catch (e) {
       console.error('usecase-gallery: like failed', e)
       c.likes = Math.max(0, (c.likes || 0) + (was ? 1 : -1)); c.likedByMe = was
       was ? localLikes.add(c.id) : localLikes.delete(c.id)
-      fail('送信できませんでした。ログインしているか確認してください。')
+      fail('送信できませんでした。ログインしているか確認してください。' + (e?.message ? `(${String(e.message).slice(0, 160)})` : ''))
     } finally { c.likeBusy = false }
   }
   let detailMode = props.detail_mode || 'inline'
@@ -366,7 +372,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
       sec('概要', ps(c.summary)) +
       (c.goal ? sec('目的', ps(c.goal)) : '') +
       (c.ai.html ? sec('完成系イメージ', '<p><button type="button" class="uc-btn uc-btn--primary" data-openhtml>完成系イメージを見る</button></p>') : '') +
-      (c.ai.body ? sec(isSkill ? 'SKILL.md' : 'プロンプト', `<div class="uc-code"><div class="uc-code-bar"><span>${esc([c.ai.kind, c.ai.tool].filter(Boolean).join(' / '))}</span><div><button type="button" data-copy>コピー</button><button type="button" data-download>ダウンロード</button></div></div><pre>${esc(c.ai.body)}</pre></div>`) : '') +
+      (c.ai.body ? sec(isSkill ? 'SKILL.md' : 'プロンプト', `<div class="uc-code"><div class="uc-code-bar"><span>${esc([c.ai.kind, c.ai.tool].filter(Boolean).join(' / '))}</span><div><button type="button" data-copy>コピー</button><button type="button" data-download>ダウンロード</button></div></div><pre>${esc(c.ai.body)}</pre></div>`)  : (c.ai.html ? sec(isSkill ? 'SKILL.md' : 'プロンプト', `<p class="uc-noprompt">${esc(NO_PROMPT)}</p>`) : '')) +
       (c.challenge ? sec('課題', ps(c.challenge)) : '') + (c.tips ? sec('利用時のコツ(Tips)', ps(c.tips)) : '')
     return { html, toc }
   }
@@ -542,7 +548,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
           <div class="uc-fld"><label>プロダクト<span>任意</span></label><div class="uc-chips">${pick('product')}</div><small>選ぶと、一覧の「プロダクト」の絞り込みに表示されます。</small></div>
           ${field('feature', 'タグ(カンマ区切り・最大3つ)', inp('feature', form.feature, '例: アカウントヘルス, 更新'))}
           ${field('aiGoal', '目的(何のためのプロンプト / Skillか)', area('aiGoal', form.aiGoal, '例: 会議前に、担当アカウントの状況を1枚に整理する。', 3))}
-          ${field('aiBody', '本文(プロンプト本文、または SKILL.md の全文)', area('aiBody', form.aiBody, '', 10), { req: true })}
+          ${field('aiBody', '本文(プロンプト本文、または SKILL.md の全文)', area('aiBody', form.aiBody, '', 10), { hint: '空欄でも登録できます(HTMLを添付した場合)。空欄の場合、記事には「完成系イメージを見て、やりたいと思ったら「いいね！」を押してください!」という案内が表示されます。' })}
           ${field('aiChallenge', '課題(使う前に困っていたこと)', area('aiChallenge', form.aiChallenge, '例: 会議前に複数の画面を見て回る準備に時間がかかっていた。', 3))}
           ${field('aiTips', '利用時のコツ(Tips)', area('aiTips', form.aiTips, '例: 最初の確認を1回だけ行い、あとは止まらずに進めるよう指示します。', 4))}
           <div class="uc-fld"><label for="aiHtml">HTMLを添付<span>任意</span></label><input id="aiHtml" type="file" accept=".html,text/html" data-file>
@@ -598,7 +604,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     if (!form.summary.trim()) m.push('概要')
     if (!form.purpose.size) m.push('目的カテゴリ')
     if (form.purpose.has('AI活用')) {
-      if (!form.aiBody.trim()) m.push('本文(プロンプト / SKILL)')
+      if (!form.aiBody.trim() && !form.aiHtml) m.push('本文(プロンプト / SKILL)、またはHTMLの添付')
       if (form.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean).length > 3) m.push('タグは最大3つまで')
     } else {
       if (!form.company.trim()) m.push('企業名')
