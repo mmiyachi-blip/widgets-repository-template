@@ -777,6 +777,8 @@ function mount({ $, props, cases, syncHash, submit }) {
   /* ---------- list view ---------- */
   function facet(key) {
     const counts = new Map()
+    // 目的カテゴリ・プロダクトは、決まった選択肢を、記事がなくても、いつも表示する(件数0は薄く表示)
+    ;(AXES.find((a) => a.key === key).order || []).forEach((v) => counts.set(v, 0))
     cases.forEach((c) => c[key].forEach((v) => counts.set(v, 0)))
     cases.filter((c) => matches(c, key)).forEach((c) => c[key].forEach((v) => counts.set(v, counts.get(v) + 1)))
     return counts
@@ -1022,6 +1024,7 @@ function mount({ $, props, cases, syncHash, submit }) {
     const aiSection = `<section class="uc-fs"><h3>AI事例の内容</h3><div class="uc-row">
           ${field('aiKind', '種別', sel('aiKind', form.aiKind, AI_KINDS).replace('<option value="">選択してください</option>', ''), { req: true })}
           ${field('aiTool', '対象ツール', sel('aiTool', form.aiTool, AI_TOOLS).replace('<option value="">選択してください</option>', ''), { req: true })}</div>
+          <div class="uc-fld"><label>プロダクト<span>任意</span></label><div class="uc-chips">${pick('product')}</div><small>選ぶと、一覧の「プロダクト」の絞り込みに表示されます。</small></div>
           ${field('feature', 'タグ(カンマ区切り・最大3つ)', inp('feature', form.feature, '例: アカウントヘルス, 更新'))}
           ${field('aiGoal', '目的(何のためのプロンプト / Skillか)', area('aiGoal', form.aiGoal, '例: 会議前に、担当アカウントの状況を1枚に整理する。', 3))}
           ${field('aiBody', '本文(プロンプト本文、または SKILL.md の全文)', area('aiBody', form.aiBody, '', 10), { req: true })}
