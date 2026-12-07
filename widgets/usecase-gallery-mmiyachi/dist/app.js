@@ -481,11 +481,17 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const view = $('.uc-submit-view')
     if (step === 'purpose') {
       // 目的カテゴリ(複数選択可)。AI活用を含む → 入力画面 / 含まない → 事例取材登録フォーム
-      view.innerHTML = head('事例投稿リクエスト', '登録したい事例の目的カテゴリを選んでください(複数選択できます)。') + `
+      view.innerHTML = head('事例投稿リクエスト', 'まずは、事例にしたいユースケースの目的を選んでください。') + `
         <div class="uc-inner"><div class="uc-form">${steps()}
+          <div class="uc-guide">
+            <p class="uc-guide-lead">まずは事例となるユースケースの目的を選択してください</p>
+            <ul>
+              <li><b>「AI活用」が含まれている場合</b><span>プロンプト / Skill の入力画面に進みます。事例として登録してください。</span></li>
+              <li><b>「AI活用」以外の場合</b><span>Gainsight からインタビュー形式で記事化します。インタビュー取材の登録フォームに進みます。フォームに登録後、Gainsight よりご連絡いたします。</span></li>
+            </ul>
+          </div>
           <section class="uc-fs"><h3>目的カテゴリ<span class="uc-req-note">(複数選択可)</span></h3>
             <div class="uc-chips">${pick('purpose')}</div>
-            <small class="uc-hint">「AI活用」を選ぶと、プロンプト / Skill の入力画面に進みます。それ以外のみの場合は、Gainsight によるインタビュー取材の登録フォームに進みます。</small>
           </section>
           <p class="uc-err" role="alert" hidden></p>
           <div class="uc-actions"><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>キャンセル</button><button type="button" class="uc-btn uc-btn--primary" data-next>次へ</button></div>
