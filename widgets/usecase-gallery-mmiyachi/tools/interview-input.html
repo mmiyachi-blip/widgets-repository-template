@@ -10,7 +10,21 @@ body{margin:0;background:#fff;color:var(--deep);font-family:'Montserrat','Noto S
 .top h1{margin:0 0 6px;font-size:1.75rem;font-weight:500;letter-spacing:-.02em}.top h1 b{color:var(--eb300);font-weight:700}
 .top p{margin:0;color:rgba(255,255,255,.85);font-size:.875rem;max-width:820px}
 .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--eb300);margin:0 0 8px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:28px;align-items:start}
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);gap:28px;max-width:1640px;margin:28px auto 0;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;min-width:0}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px;min-width:0;max-height:calc(100vh - 24px);overflow:auto}
+.side .card{padding:16px;border-radius:20px}
+.side h3{margin-bottom:8px}
+#dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dr{border:1px solid var(--bone300);border-radius:16px;background:#fff;overflow:hidden}
+.dr[aria-current="true"]{border-color:var(--eb);background:var(--eb50);box-shadow:0 0 0 2px var(--eb50)}
+.dr-b{font:inherit;display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:none;border:0;padding:10px 12px 4px;cursor:pointer;color:var(--deep)}
+.dr-b b{font-size:.8125rem;font-weight:600;word-break:break-all}
+.dr-a{display:flex;gap:4px;padding:0 8px 8px 12px}
+.dr-a button{font:inherit;font-size:.6875rem;border:1px solid var(--bone300);background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer;color:var(--muted)}
+.dr-a button.ask{background:var(--peach);border-color:var(--peach);color:var(--deep);font-weight:700}
+.side .btn{padding:8px 14px;font-size:.8125rem}
+.side textarea{font-size:.75rem;border-radius:12px;padding:8px 10px}
 .col{display:flex;flex-direction:column;gap:20px;min-width:0}
 fieldset{border:0;margin:0;padding:24px;background:var(--bone);border-radius:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
 legend{font-weight:700;font-size:1.0625rem;padding:0;margin-bottom:4px;float:left;width:100%}legend+*{clear:both}
@@ -44,13 +58,30 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
 .toast{font-size:.8125rem;font-weight:600;color:var(--eb);min-height:1.2em}
 .order{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:.75rem;font-weight:600}
 .order li{background:var(--eb50);border-radius:999px;padding:4px 12px}.order li+li::before{content:"→ ";color:var(--eb)}
+@media(max-width:1100px){.shell{grid-template-columns:1fr}.side{position:static;max-height:none}}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.out{position:static}.kpi{grid-template-columns:1fr}}
 </style>
 
 <div class="top"><div class="wrap"><p class="eyebrow">Use case article builder</p><h1>事例記事<b>作成ツール</b></h1>
-<p>AI活用以外の事例(インタビュー記事)を、決まった構成の記事にして、コミュニティの下書きとして作ります。入力して、下の「Claude に貼る依頼文」をコピーし、Claude に貼ると、MCP 経由で下書きが作られます。写真は、記事ができたあとに、管理画面で青文字の目印の行に貼ってください。</p></div></div>
+<p>AI活用以外の事例(インタビュー記事)を、決まった構成の記事にして、コミュニティの下書きとして作ります。左の「下書き」に、書きかけの事例を溜めておけます。素材(メモ・議事録など)を Claude に渡して入力値を作ってもらい、左の「取り込む」に貼ると、フォームが埋まります。あとは微調整して、「Claude に貼る依頼文」で、コミュニティの下書きを作ります。</p></div></div>
 
-<div class="wrap grid">
+<div class="shell">
+<aside class="side">
+  <div class="card"><h3>下書き</h3>
+    <div class="btns" style="margin-bottom:10px"><button type="button" class="btn" id="newdraft">+ 新しい下書き</button></div>
+    <ul id="dl"></ul>
+    <p style="margin:10px 0 0"><small>この端末のブラウザに保存されます(入力するたびに自動保存)。別の端末とは共有されません。</small></p>
+    <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="exportall">全下書きをバックアップ(コピー)</button></div>
+  </div>
+  <div class="card"><h3>Claude で入力値を作る</h3>
+    <ol class="steps" style="font-size:.75rem;line-height:1.8"><li>「依頼文をコピー」</li><li>Claude に貼り、末尾に素材(メモ・議事録など)を足して送る</li><li>返ってきた JSON を、下に貼って「取り込む」</li></ol>
+    <div class="btns" style="margin:8px 0"><button type="button" class="btn ghost" id="aiprompt">依頼文をコピー</button></div>
+    <textarea id="imp" rows="5" placeholder="Claude が作った JSON を貼り付け(複数件の配列も可。バックアップの復元もここ)"></textarea>
+    <div class="btns" style="margin-top:8px"><button type="button" class="btn" id="doimport">取り込む(新しい下書きに)</button></div>
+    <div class="toast" id="itoast" role="status"></div>
+  </div>
+</aside>
+<div class="grid">
 <form class="col" id="f" onsubmit="return false">
   <div class="hint">記事の並び順(ウィジェットは、この順番で表示します): <ol class="order" style="margin-top:6px"><li>課題</li><li>成果</li><li>ご担当者様の一言コメント</li><li>構成と設定手順</li><li>担当CSMコメント</li></ol></div>
   <fieldset><legend>事例の基本</legend>
@@ -123,6 +154,7 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
     <ol class="steps"><li>管理画面で、できた下書きを開く。</li><li>タグを付ける(上の「3. タイトル・タグ」)。</li><li>青文字の「【…顔写真をここに貼り付けてください】」の行を、写真に置き換える(ご担当者様、担当CSM)。画像・動画の目印の行も、貼る内容に置き換える。</li><li>見出しの名前と順番(課題 / 成果 / ご担当者様の一言コメント / 構成と設定手順 / 担当CSMコメント)は、変えない。</li><li>内容を確認して、公開する。</li></ol>
     <p class="warn" style="margin:12px 0 0">写真は「コメントの節の中の最初の画像」が丸い写真になります。氏名・役職は、太字の氏名 +(役職)の行です。この行は消さないでください。青文字の目印の行は、残っていても表示されません。</p>
   </div>
+</div>
 </div>
 </div>
 
@@ -283,7 +315,6 @@ const roster=()=>[...CSM_ROSTER,...localRoster().filter(l=>!CSM_ROSTER.some(r=>r
 function fillCsm(sel){const r=roster();$('#csmsel').innerHTML='<option value="">選択してください</option>'+r.map((p,i)=>`<option value="${i}">${p.name}${p.role?`(${p.role})`:''}</option>`).join('')+'<option value="manual">その他(手入力)</option>';if(sel!==undefined)$('#csmsel').value=sel}
 function csm(){const v=$('#csmsel').value;if(v==='manual')return{name:$('#csmname').value.trim(),role:$('#csmrole').value.trim(),photo:$('#csmphoto').value.trim()};const p=roster()[Number(v)];return p&&v!==''?{name:p.name,role:p.role||'',photo:p.photo||''}:{name:'',role:'',photo:''}}
 function csmUi(){const man=$('#csmsel').value==='manual';$('#csmmanual').hidden=!man;$('#csmsave').hidden=!man;$('#csmexport').hidden=!localRoster().length;const c=csm();$('#csminfo small').textContent=c.name?`選択中: ${c.name}${c.role?`(${c.role})`:''} / 顔写真: ${c.photo?'登録済み(記事に埋め込まれます)':'なし(青文字の目印の行が入ります)'}`:''}
-const KEY='uc-interview-input-v2';
 const ids=['catid','title','summary','company','industry','size','cname','crole','ccomment','csmcomment','csmname','csmrole','csmphoto','feature','s-challenge','s-result','s-steps'];
 const checks=['m-challenge','m-result','m-steps'];
 function data(){const kv=[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()]);const v=(id)=>$('#'+id).value.trim();
@@ -295,17 +326,65 @@ let art=null;
 const catId=()=>Number($('#catid').value)||0;
 function request(a){const tags=a.tags.join('、');
  return `次の内容で、Gainsight コミュニティ(Customer Communities)に、事例記事の「下書き」を1件作成してください。\n\n- 使うツール: admin_create_article(下書きで作成されます。公開はしません)\n- categoryId: ${catId()||'(未入力: 先に確認してください)'}\n- title: ${a.title}\n- content: 下の HTML を、そのまま(要約・修正・書き換えをせず)渡してください。\n\n作成したら、記事のIDとURLを教えてください。また、MCP ではタグを付けられないため、私が管理画面で付けるタグとして、次を伝えてください: ${tags}\n\n--- content(HTML)ここから ---\n${a.content}\n--- content(HTML)ここまで ---`}
-function update(){const d=data();art=buildInterviewArticle(d);csmUi();
+function update(save=true){const d=data();art=buildInterviewArticle(d);csmUi();
  $('#o-title').textContent=art.title||'-';$('#o-tags').textContent='タグ: '+art.tags.join(', ');$('#prev').innerHTML=art.content;$('#o-req').textContent=request(art);
  const w=[];if(!d.title)w.push('タイトルが空です');if(!d.company)w.push('企業名が空です');if(!d.challenge)w.push('「課題」が空です');if(!d.result)w.push('「成果」が空です');if(!d.customer.name&&!d.customer.comment)w.push('「ご担当者様の一言コメント」が空です(節ごと作られません)');if(!d.steps)w.push('「構成と設定手順」が空です');if(!d.csm.name&&!d.csm.comment)w.push('「担当CSMコメント」が空です(節ごと作られません)');if(d.csm.comment&&!d.csm.name)w.push('担当CSMを選んでください(氏名が空です)');if(!d.tags.purpose.length||!d.tags.product.length)w.push('目的カテゴリ・プロダクトのタグを選んでください');if(!catId())w.push('カテゴリIDが空です');
  $('#chk').hidden=!w.length;$('#chk-l').innerHTML=w.map(x=>`<li>${x}</li>`).join('');
- try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntries(ids.map(i=>[i,$('#'+i).value])),c:Object.fromEntries(checks.map(i=>[i,$('#'+i).checked])),p:[...state.purpose],pr:[...state.product],csm:$('#csmsel').value,kv:d.kpis}))}catch(e){}}
-function restore(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(!r)return;ids.forEach(i=>{if(r.v[i]!==undefined&&!(i==='catid'&&!r.v[i]))$('#'+i).value=r.v[i]});checks.forEach(i=>{$('#'+i).checked=!!r.c?.[i]});
- (r.kv||[]).forEach((k,i)=>{$(`[data-kv="${i}"]`).value=k[0]||'';$(`[data-kl="${i}"]`).value=k[1]||''});
- (r.p||[]).forEach(v=>state.purpose.add(v));(r.pr||[]).forEach(v=>state.product.add(v));document.querySelectorAll('.chip').forEach(b=>{const set=b.parentElement.id==='purpose'?state.purpose:state.product;b.setAttribute('aria-pressed',String(set.has(b.dataset.v)))});
- if(r.csm!==undefined)$('#csmsel').value=r.csm}catch(e){}}
-fillCsm();restore();update();
-document.addEventListener('input',update);document.addEventListener('change',update);
+ if(save){const it=curItem();it.s=snapshot();it.t=Date.now();saveStore();renderList()}}
+/* ===== 下書き(この端末のブラウザに保存) ===== */
+const DKEY='uc-interview-drafts-v1',OLDKEY='uc-interview-input-v2';
+let store={items:[],cur:null},pendingDel=null;
+const newId=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const blank=()=>({v:{catid:'478'},c:{},p:[],pr:[],csm:'',kv:[]});
+const esc=(x)=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(t)=>{const d=new Date(t),n=new Date(),p=(x)=>String(x).padStart(2,'0');return d.toDateString()===n.toDateString()?`今日 ${p(d.getHours())}:${p(d.getMinutes())}`:`${d.getMonth()+1}/${d.getDate()}`};
+function loadStore(){try{const x=JSON.parse(localStorage.getItem(DKEY)||'null');if(x&&Array.isArray(x.items))store=x}catch(e){}
+ if(!store.items.length){let old=null;try{old=JSON.parse(localStorage.getItem(OLDKEY)||'null')}catch(e){}const it={id:newId(),t:Date.now(),s:old||blank()};store.items=[it];store.cur=it.id}
+ if(!store.items.some(i=>i.id===store.cur))store.cur=store.items[0].id}
+function saveStore(){try{localStorage.setItem(DKEY,JSON.stringify(store))}catch(e){}}
+const curItem=()=>store.items.find(i=>i.id===store.cur);
+const csmKey=()=>{const v=$('#csmsel').value;return v==='manual'?'manual':(v!==''&&roster()[Number(v)]?roster()[Number(v)].name:'')};
+const snapshot=()=>({v:Object.fromEntries(ids.map(i=>[i,$('#'+i).value])),c:Object.fromEntries(checks.map(i=>[i,$('#'+i).checked])),p:[...state.purpose],pr:[...state.product],csm:csmKey(),kv:[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()])});
+function apply(r){const v=r.v||{};ids.forEach(i=>{$('#'+i).value=v[i]!==undefined?v[i]:''});if(!$('#catid').value)$('#catid').value='478';
+ checks.forEach(i=>{$('#'+i).checked=!!(r.c&&r.c[i])});
+ [0,1,2].forEach(i=>{const k=(r.kv||[])[i]||[];$(`[data-kv="${i}"]`).value=k[0]||'';$(`[data-kl="${i}"]`).value=k[1]||''});
+ state.purpose.clear();state.product.clear();(r.p||[]).forEach(x=>state.purpose.add(x));(r.pr||[]).forEach(x=>state.product.add(x));
+ document.querySelectorAll('.chip').forEach(b=>{const set=b.parentElement.id==='purpose'?state.purpose:state.product;b.setAttribute('aria-pressed',String(set.has(b.dataset.v)))});
+ let sel='';const c=r.csm;if(c==='manual')sel='manual';else if(c!==undefined&&c!==''){const i=/^\d+$/.test(String(c))?Number(c):roster().findIndex(x=>x.name===c);if(i>=0&&roster()[i])sel=String(i)}
+ $('#csmsel').value=sel}
+function renderList(){$('#dl').innerHTML=store.items.slice().sort((a,b)=>b.t-a.t).map(it=>{const v=it.s.v||{};return `<li class="dr" aria-current="${it.id===store.cur}"><button type="button" class="dr-b" data-open="${it.id}"><b>${esc(v.title||'(タイトル未入力)')}</b><small>${esc(v.company||'企業名未入力')} ・ ${fmt(it.t)}</small></button><span class="dr-a"><button type="button" data-dup="${it.id}">複製</button><button type="button" data-del="${it.id}"${pendingDel===it.id?' class="ask"':''}>${pendingDel===it.id?'本当に削除':'削除'}</button></span></li>`}).join('')}
+function openDraft(id){if(!store.items.some(i=>i.id===id))return;store.cur=id;saveStore();apply(curItem().s);update(false);renderList();window.scrollTo({top:0})}
+function addDraft(snap,open=true){const it={id:newId(),t:Date.now(),s:snap||blank()};store.items.push(it);if(open){store.cur=it.id;apply(it.s);update(false)}saveStore();renderList();return it}
+function delDraft(id){store.items=store.items.filter(i=>i.id!==id);pendingDel=null;if(!store.items.length)addDraft(blank());else if(store.cur===id)openDraft(store.items.slice().sort((a,b)=>b.t-a.t)[0].id);saveStore();renderList()}
+/* ===== Claude が作った JSON の取り込み ===== */
+function fromImport(o,notes){const n=notes,str=(x)=>x==null?'':String(x).trim(),pick=(x,list,lab)=>{const t=str(x);if(!t)return '';if(list.includes(t))return t;n.push(`${lab}「${t}」は選択肢にないため、空にしました`);return ''};
+ const arr=(x)=>(Array.isArray(x)?x:(x?String(x).split(/[,、]/):[])).map(str).filter(Boolean);
+ const keep=(x,list,lab)=>arr(x).filter(t=>list.includes(t)||(n.push(`${lab}「${t}」は選択肢にないため、外しました`),false));
+ const k=(Array.isArray(o.kpis)?o.kpis:[]).slice(0,3).map(x=>Array.isArray(x)?[str(x[0]),str(x[1])]:[str(x&&(x.value!=null?x.value:x.v)),str(x&&(x.label!=null?x.label:x.l))]);
+ const c=o.customer||{},m=o.csm||{};let csel='',cv={};
+ if(str(m.name)){const i=roster().findIndex(x=>x.name===str(m.name));if(i>=0)csel=roster()[i].name;else{csel='manual';cv={csmname:str(m.name),csmrole:str(m.role),csmphoto:str(m.photo)};n.push(`担当CSM「${str(m.name)}」は名簿にないため、手入力にしました(顔写真は、管理画面で貼ってください)`)}}
+ const v=Object.assign({catid:'478',title:str(o.title),summary:str(o.summary),company:str(o.company),industry:pick(o.industry,INDUSTRIES,'業種'),size:pick(o.size,SIZES,'従業員規模'),cname:str(c.name),crole:str(c.role),ccomment:str(c.comment),csmcomment:str(m.comment),'s-challenge':str(o.challenge),'s-result':str(o.result),'s-steps':str(o.steps),feature:arr(o.feature).join(', ')},cv);
+ return {v,c:{'m-challenge':o.challengeMedia===true,'m-result':o.resultMedia===true,'m-steps':o.stepsMedia===true},p:keep(o.purpose,PURPOSES,'目的カテゴリ'),pr:keep(o.product,PRODUCTS,'プロダクト'),csm:csel,kv:k}}
+function parseJson(t){t=t.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').trim();try{return JSON.parse(t)}catch(e){}const idx=['{','['].map(c=>t.indexOf(c)).filter(i=>i>=0);const a=idx.length?Math.min(...idx):-1;const b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}return null}
+function importText(text){const j=parseJson(text);if(!j)return {err:'JSON として読めませんでした。Claude の返答の { から } まで(コードブロックの中身)を貼ってください'};
+ const notes=[];let made=[];
+ if(!Array.isArray(j)&&Array.isArray(j.items)&&j.items.every(x=>x&&x.s)){made=j.items.map(x=>({id:newId(),t:x.t||Date.now(),s:x.s}))}
+ else{const list=Array.isArray(j)?j:(Array.isArray(j.articles)?j.articles:[j]);made=list.filter(x=>x&&typeof x==='object').map(o=>({id:newId(),t:Date.now(),s:fromImport(o,notes)}))}
+ if(!made.length)return {err:'取り込める記事データがありませんでした'};
+ store.items.push(...made);store.cur=made[0].id;saveStore();apply(made[0].s);update(false);renderList();return {n:made.length,notes}}
+function aiPrompt(){const names=roster().map(r=>r.name);const ex={title:'タイトル',summary:'一覧に出す概要(100文字程度)',company:'企業名',industry:INDUSTRIES[0],size:SIZES[0],purpose:[PURPOSES[1]],product:[PRODUCTS[0]],feature:['Rules Engine'],kpis:[{value:'-40%',label:'立ち上げ工数'}],challenge:'導入前の課題(段落は改行で区切る)',challengeMedia:false,result:'得られた成果',resultMedia:false,customer:{name:'氏名',role:'役職・部署',comment:'ご担当者様の一言コメント'},steps:'構成と設定手順',stepsMedia:true,csm:{name:names[0]||'担当CSMの氏名',comment:'担当CSMコメント'}};
+ return `以下の素材から、Gainsight コミュニティの事例記事(インタビュー形式)の入力データを作ってください。\n\n出力は JSON のみ(コードブロック1つ)。説明文は不要です。複数の事例がある場合は、JSON の配列にしてください。\n\nルール:\n- 素材にない事実は、作らない。不明な項目は、空文字 "" や空の配列 [] にする。\n- industry は次のどれか1つ: ${INDUSTRIES.join(' / ')}\n- size は次のどれか1つ: ${SIZES.join(' / ')}\n- purpose(複数可、配列): ${PURPOSES.join(' / ')}\n- product(複数可、配列): ${PRODUCTS.join(' / ')}\n- feature は、使った機能名の配列(自由記述)\n- kpis は、成果の数字を最大3つ(value は短く、例: -40%、label は何の数値か)\n- challenge / result / steps は本文。段落は改行で区切り、HTMLやMarkdownは使わない。steps は手順の番号を付けてよい\n- customer.comment は、お客様の言葉のニュアンスを保つ(発言がない場合は、空にする)\n- csm.name は、次の名簿の中から選ぶ: ${names.length?names.join(' / '):'(名簿は未登録。素材にある氏名を書く)'}\n- challengeMedia / resultMedia / stepsMedia は、あとで画像・動画を貼る予定の節だけ true\n\nJSON の形:\n${JSON.stringify(ex,null,2)}\n\n素材:\n(ここに、インタビューのメモ・議事録・文字起こしなどを貼る)`}
+loadStore();fillCsm();apply(curItem().s);update(false);renderList();
+document.addEventListener('input',e=>{if(!e.target.closest('.side'))update()});document.addEventListener('change',e=>{if(!e.target.closest('.side'))update()});
+const itoast=(m)=>{$('#itoast').textContent=m;setTimeout(()=>{$('#itoast').textContent=''},6000)};
+document.querySelector('.side').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.open)openDraft(t.dataset.open);
+ else if(t.dataset.dup){const it=store.items.find(i=>i.id===t.dataset.dup);if(it){const s2=JSON.parse(JSON.stringify(it.s));s2.v=s2.v||{};s2.v.title=(s2.v.title||'')+'(コピー)';addDraft(s2)}}
+ else if(t.dataset.del){if(pendingDel===t.dataset.del)delDraft(t.dataset.del);else{pendingDel=t.dataset.del;renderList();setTimeout(()=>{if(pendingDel){pendingDel=null;renderList()}},3500)}}
+ else if(t.id==='newdraft'){addDraft(blank());$('#title').focus()}
+ else if(t.id==='aiprompt')itoast(await copy(aiPrompt())?'依頼文をコピーしました。Claude に貼り、末尾に素材を足して送ってください':'コピーできませんでした');
+ else if(t.id==='exportall')itoast(await copy(JSON.stringify({items:store.items},null,2))?'全下書きをコピーしました。メモ帳などに保管しておくと、復元できます(取り込む欄に貼る)':'コピーできませんでした');
+ else if(t.id==='doimport'){const r=importText($('#imp').value);if(r.err)itoast(r.err);else{$('#imp').value='';itoast(`${r.n}件を下書きに追加しました。`+(r.notes.length?' 確認: '+r.notes.join(' / '):''))}}});
 $('#csmsave').addEventListener('click',()=>{const c=csm();if(!c.name){toast('氏名を入力してください');return}const l=localRoster().filter(x=>x.name!==c.name);l.push(c);try{localStorage.setItem(RKEY,JSON.stringify(l))}catch(e){}fillCsm();const i=roster().findIndex(x=>x.name===c.name);$('#csmsel').value=String(i);update();toast('一覧に登録しました(この端末のみ)')});
 $('#csmexport').addEventListener('click',async()=>{toast(await copy(JSON.stringify(roster(),null,2))?'一覧(JSON)をコピーしました。tools/csm-roster.json に貼ると、全員の一覧になります':'コピーできませんでした')});
 const toast=(m)=>{$('#toast').textContent=m;setTimeout(()=>{$('#toast').textContent=''},3500)};
