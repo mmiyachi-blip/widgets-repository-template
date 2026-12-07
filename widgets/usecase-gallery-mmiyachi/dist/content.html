@@ -36,8 +36,9 @@
   .uc-main { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 40px; padding: 28px 0 72px; align-items: start; }
   .uc-side { display: flex; flex-direction: column; gap: 28px; }
   .uc-field > label, .uc-field > .uc-lab { display: block; font-size: .75rem; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--deep-700); margin-bottom: 10px; }
-  .uc-field input[type="search"] { width: 100%; font: inherit; font-size: .875rem; color: var(--deep); background: #fff; border: 1px solid var(--bone-300); border-radius: 999px; padding: 12px 18px; letter-spacing: -0.01em; }
-  .uc-field input::placeholder { color: var(--muted); }
+  .uc .uc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .uc-field input[type="search"], .uc-qwrap input[type="search"] { width: 100%; font: inherit; font-size: .875rem; color: var(--deep); background: #fff; border: 1px solid var(--bone-300); border-radius: 999px; padding: 12px 18px; letter-spacing: -0.01em; }
+  .uc-field input::placeholder, .uc-qwrap input::placeholder { color: var(--muted); }
   .uc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .uc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bone-300); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .8125rem; font-weight: 500; line-height: 1.2; transition: background .15s, border-color .15s; }
   .uc-chip:hover { border-color: var(--eb); }
@@ -46,9 +47,17 @@
   .uc-chip.zero:not([aria-pressed="true"]) { opacity: .4; }
   .uc-more { border-style: dashed; color: var(--muted); }
   .uc-side-body { display: flex; flex-direction: column; gap: 28px; }
-  .uc-filter-toggle { display: none; }
+  /* 左の絞り込み: 開閉・ピン留め(固定) */
+  .uc-side-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .uc-side.collapsed .uc-side-body, .uc-side.collapsed .uc-pin { display: none; }
+  .uc-main.side-closed { grid-template-columns: auto minmax(0, 1fr); gap: 24px; }
+  .uc-side.pinned { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .uc-pin[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #fff; }
 
-  /* product tabs */
+  /* 上部ヘッダー: 目的カテゴリのタブ + キーワード検索 */
+  .uc-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 8px; }
+  .uc-head .uc-tabs { flex: 1 1 560px; margin-bottom: 0; }
+  .uc-qwrap { flex: 0 1 280px; min-width: 220px; margin-left: auto; }
   .uc-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(13,37,56,.05); }
   .uc-tab { display: inline-flex; align-items: center; gap: 10px; background: transparent; border: none; border-radius: 14px; padding: 10px 16px; font-size: .875rem; font-weight: 600; letter-spacing: -0.02em; border-bottom: 2px solid transparent; }
   .uc-tab:hover { background: var(--eb-50); }
@@ -194,6 +203,8 @@
   .uc-thumb.frame .prod { background: rgba(255,255,255,.92); padding: 3px 10px; border-radius: 999px; }
   .uc-warn { background: var(--peach); border-radius: 16px; padding: 12px 16px; font-size: .8125rem; font-weight: 500; }
   .uc-attached { margin-top: 8px; font-size: .8125rem; font-weight: 500; }
+  .uc-req-note { margin-left: 8px; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .uc-hint { color: var(--muted); font-size: .8125rem; line-height: 1.7; }
   .uc-note--light { background: var(--eb-50); color: var(--deep); max-width: none; margin: 0; }
 
 
@@ -232,9 +243,9 @@
   .uc-like-err { display: block; margin-top: 6px; color: var(--deep); background: #FDDFDC; border-radius: 12px; padding: 6px 12px; font-size: .75rem; }
 
   @media (max-width: 960px) {
-    .uc-main { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .uc-filter-toggle { display: inline-flex; align-self: flex-start; }
-    .uc-side.collapsed .uc-side-body { display: none; }
+    .uc-main, .uc-main.side-closed { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .uc-side.pinned { position: static; max-height: none; overflow: visible; }
+    .uc-qwrap { flex-basis: 100%; margin-left: 0; }
     .uc-d-layout { grid-template-columns: 1fr; gap: 24px; }
     .uc-aside { position: static; }
   }
@@ -258,26 +269,31 @@
         <p class="uc-desc"></p>
         <div class="uc-cta">
           <a class="uc-btn uc-btn--primary uc-find" href="#uc-main">事例を探す</a>
-          <a class="uc-btn uc-btn--ghost uc-post" href="#uc-submit">AI事例を投稿する</a>
+          <a class="uc-btn uc-btn--ghost uc-post" href="#uc-submit">事例投稿リクエスト</a>
         </div>
       </div>
     </section>
     <div class="uc-inner">
       <div class="uc-intro">
         <b>やりたいことから、実際の活用事例を探せます。</b>
-        <span>目的・プロダクト・機能で絞り込み、そのまま自社に取り入れられる構成と手順を確認しましょう。</span>
+        <span>目的カテゴリのタブとキーワードで探し、左のプロダクト・機能で絞り込み、そのまま自社に取り入れられる構成と手順を確認しましょう。</span>
+      </div>
+      <div class="uc-head">
+        <div class="uc-tabs" role="group" aria-label="目的カテゴリ"></div>
+        <div class="uc-qwrap"><label class="uc-sr" for="uc-q">キーワード検索</label><input id="uc-q" class="uc-q" type="search" placeholder="キーワードで事例を検索..."></div>
       </div>
       <div class="uc-main" id="uc-main">
-        <aside class="uc-side collapsed">
-          <button class="uc-chip uc-filter-toggle" type="button" aria-expanded="false">絞り込み</button>
+        <aside class="uc-side">
+          <div class="uc-side-bar">
+            <button class="uc-chip uc-filter-toggle" type="button" aria-expanded="true">絞り込み</button>
+            <button class="uc-chip uc-pin" type="button" aria-pressed="false" title="スクロールしても絞り込みを表示したままにする">📌 固定</button>
+          </div>
           <div class="uc-side-body">
-            <div class="uc-field"><label for="uc-q">キーワード検索</label><input id="uc-q" class="uc-q" type="search" placeholder="事例を検索..."></div>
-            <div class="uc-field uc-f-purpose"></div>
+            <div class="uc-field uc-f-product"></div>
             <div class="uc-field uc-f-feature"></div>
           </div>
         </aside>
         <div>
-          <div class="uc-tabs" role="group" aria-label="プロダクト"></div>
           <div class="uc-status" aria-live="polite"></div>
           <div class="uc-grid"></div>
           <div class="uc-pager"></div>

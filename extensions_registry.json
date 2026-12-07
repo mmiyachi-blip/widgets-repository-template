@@ -4812,7 +4812,7 @@
             "name": "post_label",
             "type": "text",
             "label": "Post button label",
-            "defaultValue": "AI事例を投稿する",
+            "defaultValue": "事例投稿リクエスト",
             "rules": {
               "maxLength": 20
             }
@@ -4917,6 +4917,16 @@
             "label": "Debug log",
             "description": "有効にすると、取得した記事の生データ(先頭2件)をブラウザのコンソールに出力します。実データの項目名の確認用。確認後は無効にしてください。",
             "defaultValue": false
+          },
+          {
+            "name": "interview_form_url",
+            "type": "text",
+            "label": "Interview form URL",
+            "description": "AI活用以外の事例の投稿リクエストで案内する、事例取材登録フォームのURL。",
+            "defaultValue": "https://forms.gle/KTtor1fdaW1ppjxU8",
+            "rules": {
+              "maxLength": 300
+            }
           }
         ]
       },
@@ -4925,14 +4935,16 @@
         "description": "Gainsight製品を使うお客様の「やりたいこと」と「どう実現したか」を、目的・プロダクト・機能から探せます。",
         "data_source": "sample",
         "sdk_query": "事例",
-        "post_label": "AI事例を投稿する",
+        "post_label": "事例投稿リクエスト",
         "post_url": "/",
         "submit_mode": "preview",
         "submit_connector": "usecase-submit-mmiyachi",
         "detail_mode": "inline",
         "debug": false,
-        "list_connector": "usecase-articles-list-mmiyachi"
+        "list_connector": "usecase-articles-list-mmiyachi",
+        "interview_form_url": "https://forms.gle/KTtor1fdaW1ppjxU8"
       },
+      "version": "1.1.0",
       "type": "usecase-gallery-mmiyachi"
     }
   ],

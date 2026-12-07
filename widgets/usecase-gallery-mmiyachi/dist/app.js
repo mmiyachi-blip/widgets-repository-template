@@ -5,7 +5,8 @@ import { INTERVIEW_TAG, parseInterviewArticle, sanitizeHtml } from './article-fo
 const PAGE_SIZE = 9
 const COLLAPSED_COUNT = 7
 const KEYS = { purpose: 'p', product: 'pr', feature: 'f' }
-const ICONS = { カスタマーサクセス: 'CS', 'Staircase AI': 'AI', カスタマーコミュニティ: 'CC', Skilljar: 'SJ', PX: 'PX' }
+const DEFAULT_INTERVIEW_FORM_URL = 'https://forms.gle/KTtor1fdaW1ppjxU8'
+const SIDE_KEY = 'usecase-gallery:side'
 const NEW_DAYS = 60
 const isNew = (c) => c.date && Date.now() - new Date(c.date).getTime() < NEW_DAYS * 864e5
 const tagCls = (v) => (v === 'AI活用' ? 'uc-tag ai' : 'uc-tag p')
@@ -61,14 +62,19 @@ export function parseInterviewBody(html) {
 }
 /** AI活用の記事本文を <h2> ごとに分けて、概要・目的・課題・利用時のコツを取り出す。 */
 export function parseAiSections(html) {
-  const out = { summary: '', goal: '', challenge: '', tips: '' }
+  const out = { summary: '', goal: '', challenge: '', tips: '', company: '', department: '', authorName: '', authorBio: '' }
   const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
   parts.forEach((part) => {
     const m = /^([^<]*)<\/h2>([\s\S]*)$/i.exec(part)
     if (!m) return
     const title = unesc(m[1]).trim()
     const text = textOf(m[2].replace(/<pre[\s\S]*?<\/pre>/gi, ''))
-    if (/^概要/.test(title)) out.summary = text
+    if (/^執筆者/.test(title)) {
+      // <ul><li>企業名: …</li><li>部署名: …</li><li>執筆者名: …</li></ul> のあとの段落がプロフィール概要
+      const li = (label) => { const r = new RegExp('<li[^>]*>\\s*' + label + ':\\s*([^<]*)</li>').exec(m[2]); return r ? unesc(r[1]).trim() : '' }
+      out.company = li('企業名'); out.department = li('部署名'); out.authorName = li('執筆者名')
+      out.authorBio = textOf(m[2].replace(/<ul[\s\S]*?<\/ul>/i, ''))
+    } else if (/^概要/.test(title)) out.summary = text
     else if (/^目的/.test(title)) out.goal = text
     else if (/^課題/.test(title)) out.challenge = text
     else if (/(コツ|Tips)/i.test(title)) out.tips = text
@@ -88,11 +94,11 @@ export function articleToCase(it) {
   return {
     id: String(it.publicId || it.id), topicId: it.id != null ? String(it.id) : '', likes: Number(it.numberOfLikes ?? it.likes ?? (Array.isArray(it.likedBy) ? it.likedBy.length : 0)) || 0, likedByMe: !!(it.hasCurrentUserLiked || it.likedByCurrentUser), title: it.title || '',
     summary: iv.summary || (ai.ai ? (aiSec.summary || textOf(String(content).split(/<pre/i)[0])) : plain).slice(0, 140),
-    company: iv.company || '', industry: iv.industry || '', size: iv.size || '',
+    company: iv.company || aiSec.company || '', industry: iv.industry || '', size: iv.size || '',
     date: String(it.createdAt || it.publishedAt || it.firstPost?.creationDate || '').slice(0, 10),
     ...tagsToAxes(names), kpis: iv.kpis || [], image: it.featuredImage || '',
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
-    author: iv.author || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
+    author: iv.author || (aiSec.authorName ? { name: aiSec.authorName, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
     challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { profile: ia.profile, comment: ia.comment, sections: ia.sections } : undefined, ...ai,
   }
 }
@@ -145,12 +151,12 @@ export function formToCase(f) {
   const ai = f.purpose.has('AI活用')
   const tags = f.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean)
   return {
-    id: 'new', title: f.title.trim(), summary: f.summary.trim(), company: ai ? '' : f.company.trim(), industry: ai ? '' : f.industry, size: ai ? '' : f.size,
+    id: 'new', title: f.title.trim(), summary: f.summary.trim(), company: f.company.trim(), department: f.department.trim(), industry: ai ? '' : f.industry, size: ai ? '' : f.size,
     date: new Date().toISOString().slice(0, 10), purpose: [...f.purpose], product: [...f.product],
     feature: ai ? [f.aiKind, f.aiTool, ...tags.slice(0, 3)].filter(Boolean) : tags,
     kpis: ai ? [] : f.kpis.filter((k) => k[0].trim() && k[1].trim()).map((k) => [k[0].trim(), k[1].trim()]),
     challenge: ai ? f.aiChallenge.trim() : '', solution: '', result: '', goal: ai ? f.aiGoal.trim() : '', tips: ai ? f.aiTips.trim() : '', image: f.image.trim(),
-    author: ai ? null : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
+    author: ai ? { name: f.authorName.trim(), role: f.department.trim(), bio: f.authorBio.trim(), avatar: '' } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
     ai: ai ? { kind: f.aiKind, tool: f.aiTool, body: f.aiBody.trim(), html: f.aiHtml } : null,
   }
 }
@@ -165,7 +171,9 @@ export function buildArticle(c) {
     content = sec('概要', c.summary) + sec('目的', c.goal) +
       `<h2>${c.ai.kind === 'Skill' ? 'SKILL.md' : 'プロンプト'}</h2><pre><code>${esc(c.ai.body)}</code></pre>` +
       (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${HTML_MARK}\n${esc(c.ai.html)}</code></pre>` : '') +
-      sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips)
+      sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips) +
+      // 執筆者情報(記事の右の「執筆者」欄に表示。読み込み時は parseAiSections が取り出す)
+      `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || '')}</li></ul>${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
   } else {
     const section = (h, t) => (t ? `<h2>${esc(h)}</h2>${paras(t).map((p) => `<p>${esc(p)}</p>`).join('')}` : '')
     content = [
@@ -225,10 +233,22 @@ export function mount({ $, props, cases, syncHash, submit }) {
       fail('送信できませんでした。ログインしているか確認してください。')
     } finally { c.likeBusy = false }
   }
+  // 左の絞り込みの開閉・ピン留め(端末内に保存。広い画面は開、狭い画面は閉が初期値)
+  const sideState = { open: !(window.matchMedia && window.matchMedia('(max-width: 960px)').matches), pinned: false }
+  try { Object.assign(sideState, JSON.parse(localStorage.getItem(SIDE_KEY) || '{}')) } catch (e) { /* ignore */ }
+  const saveSide = () => { try { localStorage.setItem(SIDE_KEY, JSON.stringify(sideState)) } catch (e) { /* ignore */ } }
+  function applySide() {
+    const box = $('.uc-side')
+    box.classList.toggle('collapsed', !sideState.open)
+    box.classList.toggle('pinned', sideState.open && sideState.pinned)
+    $('.uc-main').classList.toggle('side-closed', !sideState.open)
+    $('.uc-filter-toggle').setAttribute('aria-expanded', String(sideState.open))
+    $('.uc-pin').setAttribute('aria-pressed', String(sideState.pinned))
+  }
   let detailMode = props.detail_mode || 'inline'
   let cfg = props // 最新のウィジェット設定
   let form = emptyForm()
-  let step = 'input' // input | confirm | done
+  let step = 'purpose' // purpose | input | confirm | done | interview
   let result = null
   let submitError = ''
 
@@ -291,19 +311,20 @@ export function mount({ $, props, cases, syncHash, submit }) {
     )
   }
   function renderFilters() {
-    $('.uc-f-purpose').innerHTML = chipGroup('purpose', '目的カテゴリ')
+    // 左: プロダクト・機能(チップ)。上部ヘッダー: 目的カテゴリ(タブ)
+    $('.uc-f-product').innerHTML = chipGroup('product', 'プロダクト')
     $('.uc-f-feature').innerHTML = chipGroup('feature', '機能')
-    const counts = facet('product')
-    const values = sortedValues(counts, 'product')
-    const total = cases.filter((c) => matches(c, 'product')).length
+    const counts = facet('purpose')
+    const values = sortedValues(counts, 'purpose')
+    const total = cases.filter((c) => matches(c, 'purpose')).length
     $('.uc-tabs').innerHTML =
-      `<button type="button" class="uc-tab" aria-pressed="${!state.sel.product.size}" data-product=""><span class="uc-ico all">ALL</span>すべて <span class="n">${total}</span></button>` +
-      values.map((v) => `<button type="button" class="uc-tab" aria-pressed="${state.sel.product.has(v)}" data-product="${esc(v)}"><span class="uc-ico">${esc(ICONS[v] || v.slice(0, 2))}</span>${esc(v)} <span class="n">${counts.get(v)}</span></button>`).join('')
+      `<button type="button" class="uc-tab" aria-pressed="${!state.sel.purpose.size}" data-purpose=""><span class="uc-ico all">ALL</span>すべて <span class="n">${total}</span></button>` +
+      values.map((v) => `<button type="button" class="uc-tab" aria-pressed="${state.sel.purpose.has(v)}" data-purpose="${esc(v)}">${esc(v)} <span class="n">${counts.get(v)}</span></button>`).join('')
   }
   function renderStatus(total) {
     const chips = []
-    ;['purpose', 'feature'].forEach((key) => state.sel[key].forEach((v) => chips.push(`<button type="button" class="uc-chip" aria-pressed="true" data-axis="${key}" data-v="${esc(v)}">${esc(v)} ✕</button>`)))
-    const any = chips.length || state.q || state.sel.product.size
+    ;['product', 'feature'].forEach((key) => state.sel[key].forEach((v) => chips.push(`<button type="button" class="uc-chip" aria-pressed="true" data-axis="${key}" data-v="${esc(v)}">${esc(v)} ✕</button>`)))
+    const any = chips.length || state.q || state.sel.purpose.size
     $('.uc-status').innerHTML = `<span class="count"><b>${total}</b> 件の事例</span>` + chips.join('') + (any ? '<button type="button" class="uc-clear" data-clear>すべて解除</button>' : '')
   }
   // 任意の画像: c.image(URL)があればサムネイルに表示。なければブランドのグラデーション+成果の数値。読み込めない場合も後者に戻す。
@@ -404,7 +425,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
         <button type="button" class="uc-back" ${back}>${backLabel}</button>${banner}
         <div class="uc-tags">${[...c.purpose.map((t) => `<span class="${tagCls(t)}">${esc(t)}</span>`), ...c.product.map((t) => `<span class="uc-tag">${esc(t)}</span>`)].join('')}</div>
         <h2>${esc(c.title)}</h2>
-        <div class="uc-d-meta">${esc(c.company)} ・ ${esc(c.industry || '')} ・ ${esc(c.size || '')} ・ ${esc(c.date)}</div>
+        <div class="uc-d-meta">${esc([c.company, c.industry, c.size, c.date].filter(Boolean).join(' ・ '))}</div>
       </div></header>
       <div class="uc-inner">
         ${c.kpis?.length ? `<div class="uc-kpis">${c.kpis.map((k) => `<div class="uc-kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div>` : '<div style="height:40px"></div>'}
@@ -419,7 +440,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
             ${likeBlock(c)}
           </div>
           <aside class="uc-aside">
-            ${a && !c.interview ? `<div class="uc-box uc-author"><h4>ご担当者</h4><div class="uc-author-head"><span class="uc-avatar">${a.avatar ? `<img src="${esc(a.avatar)}" alt="" onerror="this.remove()">` : esc(initials(a.name))}</span><div><b>${esc(a.name)}</b><small>${esc([c.company, a.role].filter(Boolean).join(' ／ '))}</small></div></div>${a.bio ? `<p>${esc(a.bio)}</p>` : ''}</div>` : ''}
+            ${a && !c.interview ? `<div class="uc-box uc-author"><h4>${c.ai ? '執筆者' : 'ご担当者'}</h4><div class="uc-author-head"><span class="uc-avatar">${a.avatar ? `<img src="${esc(a.avatar)}" alt="" onerror="this.remove()">` : esc(initials(a.name))}</span><div><b>${esc(a.name)}</b><small>${esc([c.company, a.role].filter(Boolean).join(' ／ '))}</small></div></div>${a.bio ? `<p>${esc(a.bio)}</p>` : ''}</div>` : ''}
             <div class="uc-box"><h4>この事例の情報</h4><dl><dt>企業</dt><dd>${esc(c.company || '-')}</dd><dt>プロダクト</dt><dd>${esc(c.product.join(' / '))}</dd><dt>使用機能</dt><dd>${esc(c.feature.join(' / '))}</dd><dt>業種</dt><dd>${esc(c.industry || '-')}</dd><dt>規模</dt><dd>${esc(c.size || '-')}</dd></dl></div>
             ${toc.length ? `<div class="uc-box"><h4>目次</h4><ul class="uc-toc">${toc.map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join('')}</ul></div>` : ''}
           </aside>
@@ -439,8 +460,8 @@ export function mount({ $, props, cases, syncHash, submit }) {
 
   /* ---------- submit view: テンプレートに入力 → 確認 → CC記事として登録 ---------- */
   function emptyForm() {
-    return { title: '', summary: '', image: '', company: '', industry: '', size: '', authorName: '', authorRole: '', authorBio: '', authorAvatar: '',
-      purpose: new Set(['AI活用']), product: new Set(), feature: '', kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
+    return { title: '', summary: '', image: '', company: '', department: '', industry: '', size: '', authorName: '', authorRole: '', authorBio: '', authorAvatar: '',
+      purpose: new Set(), product: new Set(), feature: '', kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
   }
   const field = (id, label, input, { req = false, hint = '' } = {}) =>
     `<div class="uc-fld"><label for="${id}">${esc(label)}${req ? '<em>必須</em>' : '<span>任意</span>'}</label>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</div>`
@@ -449,11 +470,32 @@ export function mount({ $, props, cases, syncHash, submit }) {
   const sel = (id, v, opts) => `<select id="${id}" data-f="${id}"><option value="">選択してください</option>${opts.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
   const pick = (key) => AXES.find((a) => a.key === key).order.map((v) => `<button type="button" class="uc-chip" aria-pressed="${form[key].has(v)}" data-pick="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join('')
 
-  const steps = () => `<ol class="uc-steps">${[['input', '1 入力'], ['confirm', '2 確認'], ['done', '3 完了']].map(([k, l]) => `<li${k === step ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`
-  const head = (t, d) => `<header class="uc-d-hero"><div class="uc-inner"><button type="button" class="uc-back" data-cancel>← 事例一覧へ戻る</button><p class="uc-eyebrow">Submit a use case</p><h2>${esc(t)}</h2><div class="uc-d-meta">${esc(d)}</div></div></header>`
+  const steps = () => `<ol class="uc-steps">${[['purpose', '1 目的'], ['input', '2 入力'], ['confirm', '3 確認'], ['done', '4 完了']].map(([k, l]) => `<li${k === step ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`
+  const head = (t, d) => `<header class="uc-d-hero"><div class="uc-inner"><button type="button" class="uc-back" data-cancel>← 事例一覧へ戻る</button><p class="uc-eyebrow">Request a use case</p><h2>${esc(t)}</h2><div class="uc-d-meta">${esc(d)}</div></div></header>`
 
   function renderSubmit() {
     const view = $('.uc-submit-view')
+    if (step === 'purpose') {
+      // 目的カテゴリ(複数選択可)。AI活用を含む → 入力画面 / 含まない → 事例取材登録フォーム
+      view.innerHTML = head('事例投稿リクエスト', '登録したい事例の目的カテゴリを選んでください(複数選択できます)。') + `
+        <div class="uc-inner"><div class="uc-form">${steps()}
+          <section class="uc-fs"><h3>目的カテゴリ<span class="uc-req-note">(複数選択可)</span></h3>
+            <div class="uc-chips">${pick('purpose')}</div>
+            <small class="uc-hint">「AI活用」を選ぶと、プロンプト / Skill の入力画面に進みます。それ以外のみの場合は、Gainsight によるインタビュー取材の登録フォームに進みます。</small>
+          </section>
+          <p class="uc-err" role="alert" hidden></p>
+          <div class="uc-actions"><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>キャンセル</button><button type="button" class="uc-btn uc-btn--primary" data-next>次へ</button></div>
+        </div></div>`
+      return
+    }
+    if (step === 'interview') {
+      const url = esc(cfg.interview_form_url || DEFAULT_INTERVIEW_FORM_URL)
+      view.innerHTML = head('事例取材のご登録', '選択した目的: ' + [...form.purpose].join(' / ')) + `
+        <div class="uc-inner"><div class="uc-done"><span class="uc-check">✓</span><h3>事例の登録をありがとうございます！</h3>
+          <p>AI活用以外のユースケースは、Gainsight によるインタビュー形式で記事にさせていただきたいです。こちらのフォームに登録のうえ、Gainsight からの連絡をお待ちください！</p>
+          <div class="uc-actions"><a class="uc-btn uc-btn--primary" href="${url}" target="_blank" rel="noopener noreferrer">事例取材登録フォームを開く</a><button type="button" class="uc-btn uc-btn--ghost-dark" data-backpurpose>目的を選び直す</button><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>事例一覧へ戻る</button></div></div></div>`
+      return
+    }
     if (step === 'confirm') {
       const c = formToCase(form)
       const banner = `<div class="uc-note">投稿内容の確認です。この内容がコミュニティの記事(下書き)として登録されます。${submit.mode === 'preview' ? '(プレビューモード: 実際の登録は行われません)' : ''}</div>`
@@ -490,6 +532,13 @@ export function mount({ $, props, cases, syncHash, submit }) {
             ${form.aiHtml ? `<div class="uc-attached">添付済み: ${esc(form.aiHtmlName)}(${sizeKb}KB) <button type="button" class="uc-clear" data-rmhtml>削除</button></div>` : ''}</div>
           <div class="uc-warn">⚠ 顧客名・顧客データ・認証情報・社外秘情報は含めないでください。投稿は運営の確認後に公開されます。</div>
         </section>`
+    // 企業・執筆者の情報。記事の本文(執筆者情報)に保存し、記事ページの右の「執筆者」欄に表示する
+    const who = `<section class="uc-fs"><h3>企業・執筆者の情報</h3><div class="uc-row">
+          ${field('company', '企業名', inp('company', form.company, '例: 株式会社サンプル'), { req: true })}
+          ${field('department', '部署名', inp('department', form.department, '例: カスタマーサクセス部'))}
+          ${field('authorName', '執筆者名', inp('authorName', form.authorName, '例: 山田 花子'), { req: true })}</div>
+          ${field('authorBio', '執筆者プロフィール概要', area('authorBio', form.authorBio, '例: 2019年よりCSを担当。導入から更新までの標準化を推進しています。', 3), { hint: '記事ページの右側の「執筆者」欄に掲載されます。公開してよい内容のみ入力してください。' })}
+        </section>`
     const cust = `<section class="uc-fs"><h3>お客様情報</h3><div class="uc-row">
           ${field('company', '企業名', inp('company', form.company, '例: 株式会社サンプル'), { req: true })}
           ${field('industry', '業種', sel('industry', form.industry, INDUSTRIES))}
@@ -510,9 +559,10 @@ export function mount({ $, props, cases, syncHash, submit }) {
         </section>
         <div class="uc-note uc-note--light">インタビュー本文は、ここでは入力しません。下書きとして登録したあと、管理画面で記事に追記してください。</div>`
     const consent = ai ? '機密情報や顧客情報を含まない内容であることを確認しました。' : 'この事例の企業名・担当者名・プロフィールをコミュニティに掲載することについて、掲載先の承諾を得ています。'
-    view.innerHTML = head('AI事例を投稿する', '入力すると、コミュニティの記事(下書き)として登録されます。運営の確認後に公開されます。') + `
+    view.innerHTML = head('事例投稿リクエスト(AI活用)', '入力すると、コミュニティの記事(下書き)として登録されます。運営の確認後に公開されます。') + `
       <div class="uc-inner"><form class="uc-form" novalidate>${steps()}
-        ${basic}${ai ? aiSection : cust}
+        <div class="uc-note uc-note--light">目的カテゴリ: <b>${esc([...form.purpose].join(' / '))}</b> <button type="button" class="uc-clear" data-backpurpose>変更する</button></div>
+        ${basic}${aiSection}${who}
         <section class="uc-fs"><label class="uc-consent"><input type="checkbox" data-consent ${form.consent ? 'checked' : ''}> ${consent}</label></section>
         <p class="uc-err" role="alert" hidden></p>
         <div class="uc-actions"><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>キャンセル</button><button type="button" class="uc-btn uc-btn--primary" data-confirm>入力内容を確認する</button></div>
@@ -530,6 +580,8 @@ export function mount({ $, props, cases, syncHash, submit }) {
     if (!form.summary.trim()) m.push('概要')
     if (!form.purpose.size) m.push('目的カテゴリ')
     if (form.purpose.has('AI活用')) {
+      if (!form.company.trim()) m.push('企業名')
+      if (!form.authorName.trim()) m.push('執筆者名')
       if (!form.aiBody.trim()) m.push('本文(プロンプト / SKILL)')
       if (form.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean).length > 3) m.push('タグは最大3つまで')
     } else {
@@ -587,7 +639,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
   }
   function go(view, extra = {}) {
     Object.assign(state, { view }, extra)
-    if (view === 'submit') { step = 'input' }
+    if (view === 'submit') { step = 'purpose' }
     writeHash(); render(true)
   }
   function applyProps(p) {
@@ -598,7 +650,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     $('.uc-title').innerHTML = titleHtml(p.title || 'Gainsight *ユースケース事例集*')
     $('.uc-desc').textContent = p.description || ''
     const post = $('.uc-post')
-    post.textContent = p.post_label || 'AI事例を投稿する'
+    post.textContent = p.post_label || '事例投稿リクエスト'
     post.setAttribute('href', submit.mode === 'link' ? p.post_url || '/' : '#uc-submit')
   }
 
@@ -608,7 +660,13 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const t = e.target.closest('button, a')
     if (!t) return
     const d = t.dataset
-    if (d.product !== undefined) { state.sel.product = d.product ? new Set([d.product]) : new Set(); state.page = 1; writeHash(); render() }
+    if (d.purpose !== undefined) { state.sel.purpose = d.purpose ? new Set([d.purpose]) : new Set(); state.page = 1; writeHash(); render() }
+    else if (d.next !== undefined) {
+      collect()
+      if (!form.purpose.size) showErr('目的カテゴリを1つ以上選んでください。')
+      else { step = form.purpose.has('AI活用') ? 'input' : 'interview'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
+    }
+    else if (d.backpurpose !== undefined) { collect(); step = 'purpose'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (d.axis) { const s = state.sel[d.axis]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); state.page = 1; writeHash(); render() }
     else if (d.more) { state.expanded.has(d.more) ? state.expanded.delete(d.more) : state.expanded.add(d.more); renderFilters() }
     else if (d.clear !== undefined) { AXES.forEach(({ key }) => state.sel[key].clear()); state.q = ''; state.page = 1; writeHash(); render() }
@@ -626,8 +684,9 @@ export function mount({ $, props, cases, syncHash, submit }) {
     else if (d.confirm !== undefined) { collect(); const m = validate(); if (m.length) showErr('次の項目を確認してください: ' + m.join('、')); else if (!form.consent) showErr('掲載の承諾にチェックしてください。'); else { step = 'confirm'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) } }
     else if (d.edit !== undefined) { step = 'input'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (d.send !== undefined) send()
-    else if (d.again !== undefined) { form = emptyForm(); step = 'input'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
-    else if (t.classList.contains('uc-filter-toggle')) { const box = $('.uc-side'); box.classList.toggle('collapsed'); t.setAttribute('aria-expanded', String(!box.classList.contains('collapsed'))) }
+    else if (d.again !== undefined) { form = emptyForm(); step = 'purpose'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
+    else if (t.classList.contains('uc-filter-toggle')) { sideState.open = !sideState.open; applySide(); saveSide() }
+    else if (t.classList.contains('uc-pin')) { sideState.pinned = !sideState.pinned; applySide(); saveSide() }
     else if (t.classList.contains('uc-find')) { e.preventDefault(); $('#uc-main')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
     else if (t.classList.contains('uc-post') && submit.mode !== 'link') { e.preventDefault(); go('submit') }
     else if (t.tagName === 'A' && t.getAttribute('href')?.startsWith('#uc-s')) { e.preventDefault(); $(t.getAttribute('href'))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
@@ -650,10 +709,11 @@ export function mount({ $, props, cases, syncHash, submit }) {
     clearTimeout(timer)
     timer = setTimeout(() => { state.q = e.target.value.trim(); state.page = 1; writeHash(); renderFilters(); renderGrid() }, 200)
   })
-  const onHash = () => { readHash(); if (state.view === 'submit') step = step === 'done' ? 'input' : step; render() }
+  const onHash = () => { readHash(); if (state.view === 'submit') step = step === 'done' ? 'purpose' : step; render() }
   if (syncHash) window.addEventListener('hashchange', onHash)
 
   applyProps(props)
+  applySide()
   readHash()
   render()
 
