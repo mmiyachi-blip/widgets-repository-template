@@ -339,12 +339,17 @@ export function mount({ $, props, cases, syncHash, submit }) {
     // 画像URLがなくHTML添付がある場合は、スクリプト無効の縮小iframeでプレビューを出す
     const frame = !c.image && c.ai?.html ? `<iframe class="uc-thumb-frame" sandbox tabindex="-1" aria-hidden="true" title="" srcdoc="${esc(c.ai.html)}"></iframe>` : ''
     const label = c.ai ? [c.ai.kind, c.ai.tool].filter(Boolean).join(' / ') : c.product.join(' / ')
-    return `<div class="uc-thumb${c.image ? ' img' : ''}${frame ? ' frame' : ''}">${img}${frame}<span class="ring r1"></span><span class="ring r2"></span><div class="badges">${isNew(c) ? '<span class="uc-new">NEW</span>' : ''}${c.draft ? '<span class="uc-new">下書き</span>' : ''}<span class="prod">${esc(label)}</span></div>${k ? `<div class="uc-thumb-kpi kpi">${esc(k[0])}<small>${esc(k[1])}</small></div>` : ''}</div>`
+    // 画像があるカードは、画像だけを見せる(バッジ・数値は本文側に出す)
+    if (c.image) return `<div class="uc-thumb img plain">${img}</div>`
+    return `<div class="uc-thumb${frame ? ' frame' : ''}">${img}${frame}<span class="ring r1"></span><span class="ring r2"></span><div class="badges">${isNew(c) ? '<span class="uc-new">NEW</span>' : ''}${c.draft ? '<span class="uc-new">下書き</span>' : ''}<span class="prod">${esc(label)}</span></div>${k ? `<div class="uc-thumb-kpi kpi">${esc(k[0])}<small>${esc(k[1])}</small></div>` : ''}</div>`
   }
   // detail_mode: inline = ウィジェット内の詳細ビュー / article = 記事ページへ移動(記事ごとの閲覧数など標準の分析が使える)
   function cardHtml(c) {
     const tags = [...c.purpose.map((t) => `<span class="${tagCls(t)}">${esc(t)}</span>`), ...c.feature.slice(0, 2).map((t) => `<span class="uc-tag">${esc(t)}</span>`)].join('')
-    const inner = `${thumb(c)}<div class="uc-body"><div class="uc-tags">${tags}</div><h3>${esc(c.title)}</h3><p>${esc(c.summary)}</p><div class="uc-meta">${esc(c.company || c.author?.name || '')} ・ ${esc(c.date)}${c.likes > 0 ? ` ・ いいね ${c.likes}` : ''}</div></div>`
+    const label = c.ai ? [c.ai.kind, c.ai.tool].filter(Boolean).join(' / ') : c.product.join(' / ')
+    const k = c.kpis?.[0]
+    const top = c.image ? `<div class="uc-top">${isNew(c) ? '<span class="uc-new">NEW</span>' : ''}${c.draft ? '<span class="uc-new">下書き</span>' : ''}${label ? `<span class="prod">${esc(label)}</span>` : ''}${k ? `<span class="uc-kpi-inline">${esc(k[0])} <small>${esc(k[1])}</small></span>` : ''}</div>` : ''
+    const inner = `${thumb(c)}<div class="uc-body">${top}<div class="uc-tags">${tags}</div><h3>${esc(c.title)}</h3><p>${esc(c.summary)}</p><div class="uc-meta">${esc(c.company || c.author?.name || '')} ・ ${esc(c.date)}${c.likes > 0 ? ` ・ いいね ${c.likes}` : ''}</div></div>`
     return detailMode === 'article' && c.url
       ? `<a class="uc-card" href="${esc(c.url)}">${inner}</a>`
       : `<button type="button" class="uc-card" data-case="${esc(c.id)}">${inner}</button>`
