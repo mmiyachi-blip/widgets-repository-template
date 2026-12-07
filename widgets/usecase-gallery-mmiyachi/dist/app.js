@@ -86,7 +86,7 @@ export function articleToCase(it) {
   const content = it.content || it.firstPost?.content || ''
   const names = tagNames(it.tags || it.firstPost?.tags)
   const ai = aiFromContent({ content, tags: names })
-  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*(顧客プロフィール|ご担当者様の一言コメント|担当CSMコメント)/.test(content))
+  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*(顧客プロフィール|ご担当者様の一言コメント|担当CSMコメント|[^<]{0,30}CSMからのコメント)/.test(content))
   const ia = isInterview ? parseInterviewArticle(content) : null
   const iv = ai.ai ? {} : ia ? { summary: ia.summary, company: ia.company, industry: ia.industry, size: ia.size, kpis: ia.kpis, author: ia.profile ? { name: ia.profile.name, role: ia.profile.role, bio: ia.profile.bio, avatar: ia.profile.photo } : undefined } : parseInterviewBody(content)
   const aiSec = ai.ai ? parseAiSections(content) : {}

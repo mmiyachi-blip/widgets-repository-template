@@ -387,6 +387,9 @@ const __fmt=(()=>{// 事例インタビュー記事の「入稿ルール」。�
 const INTERVIEW_TAG = '事例インタビュー'
 const CUSTOMER_COMMENT_TITLE = 'ご担当者様の一言コメント'
 const CSM_COMMENT_TITLE = '担当CSMコメント'
+// 見出しは「<役割>からのコメント」(役割: 担当CSM / テクニカルCSM)。役割が「…CSM」でなければ「担当CSM」。旧形式の「担当CSMコメント」も読める
+const csmCommentTitle = (role) => `${/^.{0,30}CSM$/.test(String(role || '').trim()) ? String(role).trim() : '担当CSM'}からのコメント`
+const CSM_TITLE_RE = /^.{0,30}CSMからのコメント$/
 const BODY_TITLES = ['課題', '成果', CUSTOMER_COMMENT_TITLE, '構成と設定手順', CSM_COMMENT_TITLE]
 const COMMENT_ROLES = { [CUSTOMER_COMMENT_TITLE]: 'customer', [CSM_COMMENT_TITLE]: 'csm' }
 const META_TITLES = new Set(['事例の概要', 'お客様情報', '成果ハイライト', '顧客プロフィール', 'Gainsightコメント'])
@@ -416,7 +419,7 @@ function buildInterviewArticle(d) {
     sec('成果', d.result, d.resultMedia),
     cu.name || cu.comment ? `<h2>${CUSTOMER_COMMENT_TITLE}</h2>${ph('【ご担当者様の顔写真をここに貼り付けてください(丸く表示されます)】')}${who(cu)}${fP(cu.comment)}` : '',
     sec('構成と設定手順', d.steps, d.stepsMedia),
-    csm.name || csm.comment ? `<h2>${CSM_COMMENT_TITLE}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
+    csm.name || csm.comment ? `<h2>${fEsc(csmCommentTitle(csm.role))}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
   ].join('')
   const t = d.tags || {}
   return { title: d.title, content, tags: [...(t.purpose || []), ...(t.product || []), ...(t.feature || []), INTERVIEW_TAG] }
@@ -486,8 +489,8 @@ function parseInterviewArticle(html) {
     } else if (title === 'Gainsightコメント') {
       const img = /<img[^>]*src="([^"]+)"/i.exec(body)
       out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(PLACEHOLDER_P_RE, '')) }
-    } else if (COMMENT_ROLES[title]) {
-      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title], title, ...parseCommentSection(body) })
+    } else if (COMMENT_ROLES[title] || CSM_TITLE_RE.test(title)) {
+      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title] || 'csm', title, ...parseCommentSection(body) })
     } else if (!META_TITLES.has(title)) {
       const sec = { title, html: sanitizeHtml(body) }
       out.sections.push(sec)
@@ -497,7 +500,7 @@ function parseInterviewArticle(html) {
   return out
 }
 
-return {INTERVIEW_TAG,CUSTOMER_COMMENT_TITLE,CSM_COMMENT_TITLE,BODY_TITLES,buildInterviewArticle,sanitizeHtml,parseInterviewArticle}})();
+return {INTERVIEW_TAG,CUSTOMER_COMMENT_TITLE,CSM_COMMENT_TITLE,csmCommentTitle,BODY_TITLES,buildInterviewArticle,sanitizeHtml,parseInterviewArticle}})();
 return (()=>{const {AXES,CASES,AUTHORS,INDUSTRIES,SIZES,AI_TOOLS,AI_KINDS}=__cases;const {INTERVIEW_TAG,parseInterviewArticle,sanitizeHtml}=__fmt;const web=undefined,connectors={};
 
 const PAGE_SIZE = 9
@@ -584,7 +587,7 @@ function articleToCase(it) {
   const content = it.content || it.firstPost?.content || ''
   const names = tagNames(it.tags || it.firstPost?.tags)
   const ai = aiFromContent({ content, tags: names })
-  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*(顧客プロフィール|ご担当者様の一言コメント|担当CSMコメント)/.test(content))
+  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*(顧客プロフィール|ご担当者様の一言コメント|担当CSMコメント|[^<]{0,30}CSMからのコメント)/.test(content))
   const ia = isInterview ? parseInterviewArticle(content) : null
   const iv = ai.ai ? {} : ia ? { summary: ia.summary, company: ia.company, industry: ia.industry, size: ia.size, kpis: ia.kpis, author: ia.profile ? { name: ia.profile.name, role: ia.profile.role, bio: ia.profile.bio, avatar: ia.profile.photo } : undefined } : parseInterviewBody(content)
   const aiSec = ai.ai ? parseAiSections(content) : {}
@@ -1274,6 +1277,9 @@ return {mount,articleToCase}})()})();
 const INTERVIEW_TAG = '事例インタビュー'
 const CUSTOMER_COMMENT_TITLE = 'ご担当者様の一言コメント'
 const CSM_COMMENT_TITLE = '担当CSMコメント'
+// 見出しは「<役割>からのコメント」(役割: 担当CSM / テクニカルCSM)。役割が「…CSM」でなければ「担当CSM」。旧形式の「担当CSMコメント」も読める
+const csmCommentTitle = (role) => `${/^.{0,30}CSM$/.test(String(role || '').trim()) ? String(role).trim() : '担当CSM'}からのコメント`
+const CSM_TITLE_RE = /^.{0,30}CSMからのコメント$/
 const BODY_TITLES = ['課題', '成果', CUSTOMER_COMMENT_TITLE, '構成と設定手順', CSM_COMMENT_TITLE]
 const COMMENT_ROLES = { [CUSTOMER_COMMENT_TITLE]: 'customer', [CSM_COMMENT_TITLE]: 'csm' }
 const META_TITLES = new Set(['事例の概要', 'お客様情報', '成果ハイライト', '顧客プロフィール', 'Gainsightコメント'])
@@ -1303,7 +1309,7 @@ function buildInterviewArticle(d) {
     sec('成果', d.result, d.resultMedia),
     cu.name || cu.comment ? `<h2>${CUSTOMER_COMMENT_TITLE}</h2>${ph('【ご担当者様の顔写真をここに貼り付けてください(丸く表示されます)】')}${who(cu)}${fP(cu.comment)}` : '',
     sec('構成と設定手順', d.steps, d.stepsMedia),
-    csm.name || csm.comment ? `<h2>${CSM_COMMENT_TITLE}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
+    csm.name || csm.comment ? `<h2>${fEsc(csmCommentTitle(csm.role))}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
   ].join('')
   const t = d.tags || {}
   return { title: d.title, content, tags: [...(t.purpose || []), ...(t.product || []), ...(t.feature || []), INTERVIEW_TAG] }
@@ -1373,8 +1379,8 @@ function parseInterviewArticle(html) {
     } else if (title === 'Gainsightコメント') {
       const img = /<img[^>]*src="([^"]+)"/i.exec(body)
       out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(PLACEHOLDER_P_RE, '')) }
-    } else if (COMMENT_ROLES[title]) {
-      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title], title, ...parseCommentSection(body) })
+    } else if (COMMENT_ROLES[title] || CSM_TITLE_RE.test(title)) {
+      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title] || 'csm', title, ...parseCommentSection(body) })
     } else if (!META_TITLES.has(title)) {
       const sec = { title, html: sanitizeHtml(body) }
       out.sections.push(sec)

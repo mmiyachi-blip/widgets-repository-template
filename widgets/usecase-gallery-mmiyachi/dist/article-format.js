@@ -26,6 +26,9 @@
 export const INTERVIEW_TAG = '事例インタビュー'
 export const CUSTOMER_COMMENT_TITLE = 'ご担当者様の一言コメント'
 export const CSM_COMMENT_TITLE = '担当CSMコメント'
+// 見出しは「<役割>からのコメント」(役割: 担当CSM / テクニカルCSM)。役割が「…CSM」でなければ「担当CSM」。旧形式の「担当CSMコメント」も読める
+export const csmCommentTitle = (role) => `${/^.{0,30}CSM$/.test(String(role || '').trim()) ? String(role).trim() : '担当CSM'}からのコメント`
+const CSM_TITLE_RE = /^.{0,30}CSMからのコメント$/
 export const BODY_TITLES = ['課題', '成果', CUSTOMER_COMMENT_TITLE, '構成と設定手順', CSM_COMMENT_TITLE]
 const COMMENT_ROLES = { [CUSTOMER_COMMENT_TITLE]: 'customer', [CSM_COMMENT_TITLE]: 'csm' }
 const META_TITLES = new Set(['事例の概要', 'お客様情報', '成果ハイライト', '顧客プロフィール', 'Gainsightコメント'])
@@ -55,7 +58,7 @@ export function buildInterviewArticle(d) {
     sec('成果', d.result, d.resultMedia),
     cu.name || cu.comment ? `<h2>${CUSTOMER_COMMENT_TITLE}</h2>${ph('【ご担当者様の顔写真をここに貼り付けてください(丸く表示されます)】')}${who(cu)}${fP(cu.comment)}` : '',
     sec('構成と設定手順', d.steps, d.stepsMedia),
-    csm.name || csm.comment ? `<h2>${CSM_COMMENT_TITLE}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
+    csm.name || csm.comment ? `<h2>${fEsc(csmCommentTitle(csm.role))}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
   ].join('')
   const t = d.tags || {}
   return { title: d.title, content, tags: [...(t.purpose || []), ...(t.product || []), ...(t.feature || []), INTERVIEW_TAG] }
@@ -125,8 +128,8 @@ export function parseInterviewArticle(html) {
     } else if (title === 'Gainsightコメント') {
       const img = /<img[^>]*src="([^"]+)"/i.exec(body)
       out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(PLACEHOLDER_P_RE, '')) }
-    } else if (COMMENT_ROLES[title]) {
-      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title], title, ...parseCommentSection(body) })
+    } else if (COMMENT_ROLES[title] || CSM_TITLE_RE.test(title)) {
+      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title] || 'csm', title, ...parseCommentSection(body) })
     } else if (!META_TITLES.has(title)) {
       const sec = { title, html: sanitizeHtml(body) }
       out.sections.push(sec)
