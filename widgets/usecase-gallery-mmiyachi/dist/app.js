@@ -465,7 +465,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
   /* ---------- submit view: テンプレートに入力 → 確認 → CC記事として登録 ---------- */
   function emptyForm() {
     return { title: '', summary: '', image: '', company: '', department: '', industry: '', size: '', authorName: '', authorRole: '', authorBio: '', authorAvatar: '',
-      purpose: new Set(), product: new Set(), feature: '', kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
+      purpose: new Set(), product: new Set(), feature: '', kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight CS MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
   }
   const field = (id, label, input, { req = false, hint = '' } = {}) =>
     `<div class="uc-fld"><label for="${id}">${esc(label)}${req ? '<em>必須</em>' : '<span>任意</span>'}</label>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</div>`
@@ -629,7 +629,12 @@ export function mount({ $, props, cases, syncHash, submit }) {
       console.error('usecase-gallery: submit failed', e)
       // エラーは状態に保持し、再描画しても消えないようにする(詳細はブラウザのコンソールにも出力)
       const detail = [e?.code, e?.status, e?.message].filter(Boolean).join(' / ')
-      submitError = '投稿に失敗しました。' + (detail ? `(${detail})` : '時間をおいて再度お試しください。')
+      // API が返した理由(本文)も出す。形が分からないので、よくある場所を順に見る
+      const raw = e?.body ?? e?.data ?? e?.response?.data ?? e?.response?.body ?? e?.details ?? e?.errors
+      let why = ''
+      try { why = raw == null ? '' : (typeof raw === 'string' ? raw : JSON.stringify(raw)) } catch (_) { /* ignore */ }
+      if (why) console.warn('usecase-gallery: submit error body', why)
+      submitError = '投稿に失敗しました。' + (detail ? `(${detail})` : '時間をおいて再度お試しください。') + (why ? ` 詳細: ${why.slice(0, 300)}` : '')
     } finally {
       submit.sending = false
     }

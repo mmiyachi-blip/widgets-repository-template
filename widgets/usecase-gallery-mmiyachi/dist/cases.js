@@ -122,10 +122,10 @@ export const AUTHORS = {
 
 // AI事例(プロンプト / Skill)
 export const AI_KINDS = ['プロンプト', 'Skill']
-export const AI_TOOLS = ['Gainsight MCP', 'Claude', 'ChatGPT', 'Gemini', 'その他']
+export const AI_TOOLS = ['Gainsight CS MCP', 'Gainsight CC MCP', 'Skilljar MCP', 'その他']
 
 const samplePrompt = `あなたはカスタマーサクセスマネージャーのアシスタントです。
-Gainsight MCP を使って、指定した顧客の次の情報を集め、1枚の会議前サマリーにまとめてください。
+Gainsight CS MCP を使って、指定した顧客の次の情報を集め、1枚の会議前サマリーにまとめてください。
 
 1. ヘルススコアと直近3か月の推移
 2. 未完了のCTAと期限
@@ -153,8 +153,8 @@ button{background:#2468ED;color:#fff;border:0;border-radius:999px;padding:10px 2
 <button onclick="document.getElementById('n').textContent=Number(document.getElementById('n').textContent)+1">アカウントを追加</button></html>`
 
 const byId = (id) => CASES.find((x) => x.id === id)
-Object.assign(byId('c13'), { goal: '会議前に、担当アカウントのヘルス・リスク・直近のやり取りを1枚に整理して、顧客と向き合う時間を増やす。', tips: '最初の確認を1回だけ行い、あとは止まらずに進めるよう指示すると、途中で止まらず安定します。数値には必ず出典(画面名)を添えさせてください。', solution: '', result: '', ai: { kind: 'プロンプト', tool: 'Gainsight MCP', body: samplePrompt, html: '' } })
-byId('c13').feature.push('プロンプト', 'Gainsight MCP')
+Object.assign(byId('c13'), { goal: '会議前に、担当アカウントのヘルス・リスク・直近のやり取りを1枚に整理して、顧客と向き合う時間を増やす。', tips: '最初の確認を1回だけ行い、あとは止まらずに進めるよう指示すると、途中で止まらず安定します。数値には必ず出典(画面名)を添えさせてください。', solution: '', result: '', ai: { kind: 'プロンプト', tool: 'Gainsight CS MCP', body: samplePrompt, html: '' } })
+byId('c13').feature.push('プロンプト', 'Gainsight CS MCP')
 CASES.push({
   ...CASES[0], id: 'c15', title: 'Skill: アカウントヘルスの週次レポートを自動生成', summary: '担当アカウントのヘルス変化を毎週まとめ、HTMLレポートまで出力する Skill。',
   company: 'サンプル株式会社O', industry: 'SaaS', size: '300〜1,000名', date: '2026-11-20', purpose: ['AI活用', '顧客ヘルス可視化'], product: ['カスタマーサクセス'],
