@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "name": "和久井 かおり",
+    "role": "担当CSM",
+    "photo": "https://uploads-us-west-2.insided.com/gainsight-us/icon/200x200/2fa66ce1-9a3f-41cc-b27b-0f6e489a728a.png"
+  },
+  {
+    "name": "小泉 雅人",
+    "role": "担当CSM",
+    "photo": "https://uploads-us-west-2.insided.com/gainsight-us/icon/200x200/baa9380b-02cd-42f8-8d1c-d7df438d1205.png"
+  },
+  {
+    "name": "宮地 実里",
+    "role": "テクニカルCSM",
+    "photo": "https://uploads-us-west-2.insided.com/gainsight-us/icon/200x200/1ef99bbd-c3bb-4655-95ca-aada9fe8304c.png"
+  }
+]
