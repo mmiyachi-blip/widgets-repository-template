@@ -50,9 +50,11 @@ export function buildInterviewArticle(d) {
   const kpis = (d.kpis || []).filter((k) => k[0] && k[1])
   const cu = d.customer || {}
   const csm = d.csm || {}
+  // ご担当者のプロフィール(掲載の許可があった場合のみ。空欄は出さない)
+  const contactLis = [['ご担当者の部署', cu.department], ['ご担当者の役職', cu.title], ['ご担当者のお役割', cu.duty]].filter(([, v]) => v).map(([k, v]) => `<li>${k}: ${fEsc(v)}</li>`).join('')
   const content = [
     d.summary ? `<h2>事例の概要</h2>${fP(d.summary)}` : '',
-    `<h2>お客様情報</h2><ul><li>企業名: ${fEsc(d.company)}</li>${d.industry ? `<li>業種: ${fEsc(d.industry)}</li>` : ''}${d.size ? `<li>従業員規模: ${fEsc(d.size)}</li>` : ''}</ul>`,
+    `<h2>お客様情報</h2><ul><li>企業名: ${fEsc(d.company)}</li>${d.industry ? `<li>業種: ${fEsc(d.industry)}</li>` : ''}${d.size ? `<li>従業員規模: ${fEsc(d.size)}</li>` : ''}${contactLis}</ul>`,
     kpis.length ? `<h2>成果ハイライト</h2><ul>${kpis.map((k) => `<li><strong>${fEsc(k[0])}</strong> ${fEsc(k[1])}</li>`).join('')}</ul>` : '',
     sec('課題', d.challenge, d.challengeMedia),
     sec('成果', d.result, d.resultMedia),
@@ -107,7 +109,7 @@ function parseCommentSection(body) {
 /** CC記事の本文 → 表示用の構造。見つからない部分は空のまま。
  *  blocks: 本文の節を、記事の順番どおりに並べたもの([{type:'section', title, html} | {type:'comment', who:'customer'|'csm', title, photo, name, position, text}])。 */
 export function parseInterviewArticle(html) {
-  const out = { summary: '', company: '', industry: '', size: '', kpis: [], profile: null, comment: null, sections: [], blocks: [] }
+  const out = { summary: '', company: '', industry: '', size: '', kpis: [], profile: null, contact: null, comment: null, sections: [], blocks: [] }
   const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
   parts.forEach((part) => {
     const m = /^([\s\S]*?)<\/h2>([\s\S]*)$/i.exec(part)
@@ -118,6 +120,7 @@ export function parseInterviewArticle(html) {
     else if (title === 'お客様情報') {
       const li = (label) => { const x = new RegExp(label + ':\\s*([^<\\n]*)').exec(fUnesc(body.replace(/<[^>]+>/g, '\n'))); return x ? x[1].trim() : '' }
       out.company = li('企業名'); out.industry = li('業種'); out.size = li('従業員規模')
+      out.contact = { department: li('ご担当者の部署'), title: li('ご担当者の役職'), duty: li('ご担当者のお役割') }
     } else if (title === '成果ハイライト') {
       out.kpis = [...body.matchAll(/<li[^>]*>\s*<strong>([^<]*)<\/strong>\s*([^<]*)<\/li>/g)].map((x) => [fUnesc(x[1]).trim(), fUnesc(x[2]).trim()])
     } else if (title === '顧客プロフィール') {

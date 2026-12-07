@@ -100,7 +100,7 @@ export function articleToCase(it) {
     ...tagsToAxes(names), kpis: iv.kpis || [], image: it.featuredImage || '',
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
     author: iv.author || (aiSec.hasInfo ? { name: aiSec.authorName || ANON, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
-    challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
+    challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { contact: ia.contact, profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
   }
 }
 const findArray = (res) => {
@@ -445,6 +445,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
           </div>
           <aside class="uc-aside">
             ${a && !c.interview ? `<div class="uc-box uc-author"><h4>${c.ai ? '執筆者' : 'ご担当者'}</h4><div class="uc-author-head"><span class="uc-avatar">${a.avatar ? `<img src="${esc(a.avatar)}" alt="" onerror="this.remove()">` : esc(initials(a.name))}</span><div><b>${esc(a.name)}</b><small>${esc([c.company, a.role].filter(Boolean).join(' ／ '))}</small></div></div>${a.bio ? `<p>${esc(a.bio)}</p>` : ''}</div>` : ''}
+            ${c.interview?.contact && (c.interview.contact.department || c.interview.contact.title || c.interview.contact.duty) ? `<div class="uc-box"><h4>ご担当者</h4><dl>${[['部署', c.interview.contact.department], ['役職', c.interview.contact.title], ['お役割', c.interview.contact.duty]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
             <div class="uc-box"><h4>この事例の情報</h4><dl><dt>企業</dt><dd>${esc(c.company || '-')}</dd><dt>プロダクト</dt><dd>${esc(c.product.join(' / '))}</dd><dt>使用機能</dt><dd>${esc(c.feature.join(' / '))}</dd><dt>業種</dt><dd>${esc(c.industry || '-')}</dd><dt>規模</dt><dd>${esc(c.size || '-')}</dd></dl></div>
             ${toc.length ? `<div class="uc-box"><h4>目次</h4><ul class="uc-toc">${toc.map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join('')}</ul></div>` : ''}
           </aside>

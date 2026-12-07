@@ -28,10 +28,11 @@ description: インタビューのメモ・議事録・文字起こしなどの�
 - `industry` は、次のどれか1つ: SaaS / IT サービス / 製造業 / 金融 / 通信 / EC / 小売 / ヘルスケア / その他
 - `size` は、次のどれか1つ: 〜100名 / 100〜300名 / 300〜1,000名 / 1,000名以上
 - `purpose`(複数可、配列): AI活用 / オンボーディング自動化 / チャーン防止 / 顧客ヘルス可視化 / 更新率向上 / 顧客コミュニティ活性化
-- `product`(複数可、配列): カスタマーサクセス / Staircase AI / カスタマーコミュニティ / Skilljar / PX
+- `product`(複数可、配列): カスタマーサクセス / Staircase AI / カスタマーコミュニティ / Skilljar
 - `feature` は、使った機能名の配列(自由記述)。
 - `kpis` は、成果の数字を最大3つ。`value` は短く(例: `-40%`)、`label` は何の数値か。
 - `challenge` / `result` / `steps` は本文。段落は改行で区切り、HTMLやMarkdownは使わない。`steps` は手順の番号を付けてよい。
+- `customer.department` / `title` / `duty`(部署・役職・お役割)は、素材に、掲載してよいと明記されている場合のみ書く。許可が不明なら、空にする(記事の右側「ご担当者」欄に出るため)。
 - `customer.comment` は、お客様の言葉のニュアンスを保つ。発言がなければ、空にする。
 - `csm.name` は、素材にある担当CSMの氏名を書く(ツール側の名簿と一致すれば、担当CSM/テクニカルCSMの表記と顔写真が自動で入る。一致しなければ手入力扱いになる)。名簿の氏名は、和久井 かおり / 小泉 雅人 / 宮地 実里(姓と名の間は半角スペース)。
 - `challengeMedia` / `resultMedia` / `stepsMedia` は、あとで画像・動画を貼る予定の節だけ `true`。
@@ -54,7 +55,7 @@ description: インタビューのメモ・議事録・文字起こしなどの�
   "challengeMedia": false,
   "result": "得られた成果",
   "resultMedia": false,
-  "customer": { "name": "氏名", "role": "役職・部署", "comment": "ご担当者様の一言コメント" },
+  "customer": { "name": "氏名", "role": "役職・部署", "department": "部署", "title": "役職", "duty": "お役割", "comment": "ご担当者様の一言コメント" },
   "steps": "構成と設定手順",
   "stepsMedia": true,
   "csm": { "name": "担当CSMの氏名", "comment": "担当CSMコメント" }
