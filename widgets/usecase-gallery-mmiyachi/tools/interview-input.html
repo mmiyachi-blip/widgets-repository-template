@@ -526,11 +526,16 @@ const HTML_MARK = '<!--hk-html-->'
 /** 記事本文(HTML)から AI 事例のプロンプト/SKILL と添付HTMLを取り出す。<pre><code> の先頭が HTML_MARK ならHTML添付、それ以外の最初の <pre> が本文。 */
 function parseAiBody(content) {
   const out = { body: '', html: '' }
+  const src = String(content || '')
   const re = /<pre[^>]*>\s*<code[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi
   let m
-  while ((m = re.exec(String(content || '')))) {
+  while ((m = re.exec(src))) {
     const inner = m[1].replace(/<br\s*\/?>/gi, '\n')
+    // コミュニティ側が、本文のHTMLコメント(目印)を取り除くことがあるため、目印がなくても、見出し「完成系イメージ」の直後のコードを、HTML添付として扱う
+    const prev = src.slice(Math.max(0, m.index - 200), m.index)
+    const afterHeading = /<h2[^>]*>\s*完成系イメージ[^<]*<\/h2>\s*$/i.test(prev)
     if (inner.trimStart().startsWith(HTML_MARK)) out.html = unesc(inner.trimStart().slice(HTML_MARK.length).replace(/^\n/, ''))
+    else if (afterHeading) out.html = unesc(inner).replace(/^\s*\n/, '')
     else if (!out.body) out.body = unesc(inner)
   }
   return out
@@ -677,7 +682,7 @@ function buildArticle(c) {
     const sec = (h, t) => (t ? `<h2>${esc(h)}</h2>${paras(t).map((p) => `<p>${esc(p)}</p>`).join('')}` : '')
     content = sec('概要', c.summary) + sec('目的', c.goal) +
       `<h2>${c.ai.kind === 'Skill' ? 'SKILL.md' : 'プロンプト'}</h2><pre><code>${esc(c.ai.body)}</code></pre>` +
-      (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${HTML_MARK}\n${esc(c.ai.html)}</code></pre>` : '') +
+      (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${esc(c.ai.html)}</code></pre>` : '') +
       sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips) +
       // 執筆者情報(記事の右の「執筆者」欄に表示。読み込み時は parseAiSections が取り出す)
       `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company || ANON)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || ANON)}</li></ul>${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
