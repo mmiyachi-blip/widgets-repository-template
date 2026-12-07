@@ -504,6 +504,7 @@ const PAGE_SIZE = 9
 const COLLAPSED_COUNT = 5
 const KEYS = { purpose: 'p', product: 'pr', feature: 'f' }
 const DEFAULT_INTERVIEW_FORM_URL = 'https://forms.gle/KTtor1fdaW1ppjxU8'
+const ANON = '匿名希望' // AI事例で、企業名・執筆者名が空欄のときの表示
 const NEW_DAYS = 60
 const isNew = (c) => c.date && Date.now() - new Date(c.date).getTime() < NEW_DAYS * 864e5
 const tagCls = (v) => (v === 'AI活用' ? 'uc-tag ai' : 'uc-tag p')
@@ -559,7 +560,7 @@ function parseInterviewBody(html) {
 }
 /** AI活用の記事本文を <h2> ごとに分けて、概要・目的・課題・利用時のコツを取り出す。 */
 function parseAiSections(html) {
-  const out = { summary: '', goal: '', challenge: '', tips: '', company: '', department: '', authorName: '', authorBio: '' }
+  const out = { summary: '', goal: '', challenge: '', tips: '', company: '', department: '', authorName: '', authorBio: '', hasInfo: false }
   const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
   parts.forEach((part) => {
     const m = /^([^<]*)<\/h2>([\s\S]*)$/i.exec(part)
@@ -569,6 +570,7 @@ function parseAiSections(html) {
     if (/^執筆者/.test(title)) {
       // <ul><li>企業名: …</li><li>部署名: …</li><li>執筆者名: …</li></ul> のあとの段落がプロフィール概要
       const li = (label) => { const r = new RegExp('<li[^>]*>\\s*' + label + ':\\s*([^<]*)</li>').exec(m[2]); return r ? unesc(r[1]).trim() : '' }
+      out.hasInfo = true
       out.company = li('企業名'); out.department = li('部署名'); out.authorName = li('執筆者名')
       out.authorBio = textOf(m[2].replace(/<ul[\s\S]*?<\/ul>/i, ''))
     } else if (/^概要/.test(title)) out.summary = text
@@ -591,11 +593,11 @@ function articleToCase(it) {
   return {
     id: String(it.publicId || it.id), topicId: it.id != null ? String(it.id) : '', likes: Number(it.numberOfLikes ?? it.likes ?? (Array.isArray(it.likedBy) ? it.likedBy.length : 0)) || 0, likedByMe: !!(it.hasCurrentUserLiked || it.likedByCurrentUser), title: it.title || '',
     summary: iv.summary || (ai.ai ? (aiSec.summary || textOf(String(content).split(/<pre/i)[0])) : plain).slice(0, 140),
-    company: iv.company || aiSec.company || '', industry: iv.industry || '', size: iv.size || '',
+    company: iv.company || aiSec.company || (aiSec.hasInfo ? ANON : ''), industry: iv.industry || '', size: iv.size || '',
     date: String(it.createdAt || it.publishedAt || it.firstPost?.creationDate || '').slice(0, 10),
     ...tagsToAxes(names), kpis: iv.kpis || [], image: it.featuredImage || '',
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
-    author: iv.author || (aiSec.authorName ? { name: aiSec.authorName, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
+    author: iv.author || (aiSec.hasInfo ? { name: aiSec.authorName || ANON, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
     challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
   }
 }
@@ -648,12 +650,12 @@ function formToCase(f) {
   const ai = f.purpose.has('AI活用')
   const tags = f.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean)
   return {
-    id: 'new', title: f.title.trim(), summary: f.summary.trim(), company: f.company.trim(), department: f.department.trim(), industry: ai ? '' : f.industry, size: ai ? '' : f.size,
+    id: 'new', title: f.title.trim(), summary: f.summary.trim(), company: f.company.trim() || (ai ? ANON : ''), department: f.department.trim(), industry: ai ? '' : f.industry, size: ai ? '' : f.size,
     date: new Date().toISOString().slice(0, 10), purpose: [...f.purpose], product: [...f.product],
     feature: ai ? [f.aiKind, f.aiTool, ...tags.slice(0, 3)].filter(Boolean) : tags,
     kpis: ai ? [] : f.kpis.filter((k) => k[0].trim() && k[1].trim()).map((k) => [k[0].trim(), k[1].trim()]),
     challenge: ai ? f.aiChallenge.trim() : '', solution: '', result: '', goal: ai ? f.aiGoal.trim() : '', tips: ai ? f.aiTips.trim() : '', image: f.image.trim(),
-    author: ai ? { name: f.authorName.trim(), role: f.department.trim(), bio: f.authorBio.trim(), avatar: '' } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
+    author: ai ? { name: f.authorName.trim() || ANON, role: f.department.trim(), bio: f.authorBio.trim(), avatar: '' } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
     ai: ai ? { kind: f.aiKind, tool: f.aiTool, body: f.aiBody.trim(), html: f.aiHtml } : null,
   }
 }
@@ -670,7 +672,7 @@ function buildArticle(c) {
       (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${HTML_MARK}\n${esc(c.ai.html)}</code></pre>` : '') +
       sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips) +
       // 執筆者情報(記事の右の「執筆者」欄に表示。読み込み時は parseAiSections が取り出す)
-      `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || '')}</li></ul>${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
+      `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company || ANON)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || ANON)}</li></ul>${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
   } else {
     const section = (h, t) => (t ? `<h2>${esc(h)}</h2>${paras(t).map((p) => `<p>${esc(p)}</p>`).join('')}` : '')
     content = [
@@ -1032,9 +1034,9 @@ function mount({ $, props, cases, syncHash, submit }) {
         </section>`
     // 企業・執筆者の情報。記事の本文(執筆者情報)に保存し、記事ページの右の「執筆者」欄に表示する
     const who = `<section class="uc-fs"><h3>企業・執筆者の情報</h3><div class="uc-row">
-          ${field('company', '企業名', inp('company', form.company, '例: 株式会社サンプル'), { req: true })}
+          ${field('company', '企業名', inp('company', form.company, '例: 株式会社サンプル'), { hint: '空欄の場合は「匿名希望」と表示します。' })}
           ${field('department', '部署名', inp('department', form.department, '例: カスタマーサクセス部'))}
-          ${field('authorName', '執筆者名', inp('authorName', form.authorName, '例: 山田 花子'), { req: true })}</div>
+          ${field('authorName', '執筆者名', inp('authorName', form.authorName, '例: 山田 花子'), { hint: '空欄の場合は「匿名希望」と表示します。' })}</div>
           ${field('authorBio', '執筆者プロフィール概要', area('authorBio', form.authorBio, '例: 2019年よりCSを担当。導入から更新までの標準化を推進しています。', 3), { hint: '記事ページの右側の「執筆者」欄に掲載されます。公開してよい内容のみ入力してください。' })}
         </section>`
     const cust = `<section class="uc-fs"><h3>お客様情報</h3><div class="uc-row">
@@ -1078,8 +1080,6 @@ function mount({ $, props, cases, syncHash, submit }) {
     if (!form.summary.trim()) m.push('概要')
     if (!form.purpose.size) m.push('目的カテゴリ')
     if (form.purpose.has('AI活用')) {
-      if (!form.company.trim()) m.push('企業名')
-      if (!form.authorName.trim()) m.push('執筆者名')
       if (!form.aiBody.trim()) m.push('本文(プロンプト / SKILL)')
       if (form.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean).length > 3) m.push('タグは最大3つまで')
     } else {
