@@ -1,13 +1,38 @@
-// 事例記事作成ツール(Artifacts用の単一HTML)を作る。本文の作り方は dist/article-format.js と同じものを埋め込む。
-// 担当CSMの一覧は tools/csm-roster.json([{ "name": "氏名", "role": "役職", "photo": "顔写真のURL" }, …])を埋め込む。
+// 事例記事作成ツール(Artifacts用の単一HTML)を作る。
+//   ・本文の作り方は dist/article-format.js と同じものを埋め込む。
+//   ・「ウィジェット表示のプレビュー」用に、実際のウィジェット(dist/app.js・cases.js・article-format.js・content.html)を、そのまま埋め込む。
+//   ・担当CSMの一覧は tools/csm-roster.json([{ "name": "氏名", "role": "役職", "photo": "顔写真のURL" }, …])を埋め込む。
 //   node tools/build-interview-input.mjs  →  tools/interview-input.html
 import { readFileSync, writeFileSync } from 'node:fs'
 const dir = new URL('.', import.meta.url)
-const fmt = readFileSync(new URL('../dist/article-format.js', dir), 'utf8').replace(/^export /gm, '')
-const roster = JSON.stringify(JSON.parse(readFileSync(new URL('csm-roster.json', dir), 'utf8')))
-const tpl = readFileSync(new URL('interview-input.template.html', dir), 'utf8')
+const read = (p) => readFileSync(new URL(p, dir), 'utf8')
+const fmt = read('../dist/article-format.js').replace(/^export /gm, '')
+const roster = JSON.stringify(JSON.parse(read('csm-roster.json')))
+const tpl = read('interview-input.template.html')
+
+// ウィジェットの ES モジュールを、1つのスクリプト(関数で包んだもの)にまとめる
+const mod = (src) => {
+  const names = []
+  const code = src
+    .replace(/^import [^\n]*\n/gm, '')
+    .replace(/^export (async function|function|const|let) ([A-Za-z0-9_$]+)/gm, (_, k, n) => (names.push(n), `${k} ${n}`))
+  return { code, names }
+}
+const cases = mod(read('../dist/cases.js')), af = mod(read('../dist/article-format.js')), app = mod(read('../dist/app.js'))
+const bundle = `const UCW=(()=>{
+const __cases=(()=>{${cases.code}\nreturn {${cases.names.join(',')}}})();
+const __fmt=(()=>{${af.code}\nreturn {${af.names.join(',')}}})();
+return (()=>{const {AXES,CASES,AUTHORS,INDUSTRIES,SIZES,AI_TOOLS,AI_KINDS}=__cases;const {INTERVIEW_TAG,parseInterviewArticle,sanitizeHtml}=__fmt;const web=undefined,connectors={};
+${app.code}\nreturn {mount,articleToCase}})()})();`
+const widgetHtml = read('../dist/content.html').replace(/<script[\s\S]*?<\/script>/g, '')
+const safe = (s) => s.replace(/<\/script/gi, '<\\/script')
+
 writeFileSync(
   new URL('interview-input.html', dir),
-  tpl.replace('/*__ARTICLE_FORMAT__*/', () => fmt).replace('/*__CSM_ROSTER__*/[]', () => roster.replace(/</g, '\\u003c')),
+  tpl
+    .replace('/*__ARTICLE_FORMAT__*/', () => fmt)
+    .replace('/*__WIDGET_BUNDLE__*/', () => safe(bundle))
+    .replace('/*__WIDGET_HTML__*/""', () => JSON.stringify(widgetHtml).replace(/</g, '\\u003c'))
+    .replace('/*__CSM_ROSTER__*/[]', () => roster.replace(/</g, '\\u003c')),
 )
 console.log('written tools/interview-input.html')

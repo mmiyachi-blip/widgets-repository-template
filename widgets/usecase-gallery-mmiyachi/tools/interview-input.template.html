@@ -59,6 +59,10 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
 .toast{font-size:.8125rem;font-weight:600;color:var(--eb);min-height:1.2em}
 .order{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:.75rem;font-weight:600}
 .order li{background:var(--eb50);border-radius:999px;padding:4px 12px}.order li+li::before{content:"→ ";color:var(--eb)}
+.pvov{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;display:none}
+.pvov.on{display:block}
+.pvbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--deep);color:#fff;font-size:.8125rem}
+.pvbar b{font-size:.875rem}.pvbar .btn{padding:6px 16px}
 @media(max-width:1100px){.shell{grid-template-columns:1fr}.side{position:static;max-height:none}}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.out{position:static}.kpi{grid-template-columns:1fr}}
 </style>
@@ -151,6 +155,8 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
     <p style="margin:10px 0 0;font-size:.8125rem"><b>タグは MCP では付けられません。</b>下書きができたら、管理画面の記事の編集で、上のタグを付けてください(付けないと一覧の絞り込みに出ません)。</p>
     <div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="title">タイトルをコピー</button><button class="btn ghost" data-copy="tags">タグをコピー</button></div></div>
   <div class="card"><h3>4. 本文のプレビュー</h3>
+    <div class="btns" style="margin-bottom:10px"><button type="button" class="btn dark" id="pvopen">ウィジェットでの表示を確認(公開前プレビュー)</button></div>
+    <p style="margin:0 0 10px;font-size:.75rem;color:var(--muted)">実際のウィジェットと同じコードで、事例ページを表示します。下は、記事の本文(HTML)だけの表示です。</p>
     <div class="prev" id="prev"></div>
   </div>
   <div class="card"><h3>下書きができたあとの作業</h3>
@@ -161,6 +167,14 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
 </div>
 </div>
 
+<div class="pvov" id="pvov" role="dialog" aria-label="ウィジェットでの表示プレビュー">
+  <div class="pvbar"><b>ウィジェットでの表示プレビュー</b><span>実際のウィジェットと同じコードで、事例ページを表示しています(いいね!・戻る・関連事例は、非表示)。写真は未設定なら、頭文字の丸になります。</span><button type="button" class="btn ghost" id="pvclose" style="margin-left:auto;color:#fff;border-color:rgba(255,255,255,.5)">閉じる</button></div>
+  <div id="pvhost"></div>
+</div>
+
+<script>
+/*__WIDGET_BUNDLE__*/
+</script>
 <script>
 /*__ARTICLE_FORMAT__*/
 const CSM_ROSTER=/*__CSM_ROSTER__*/[];
@@ -272,6 +286,19 @@ async function startInbox(){const st=$('#autost');try{const db=await claude.use(
  db.collection('inbox').onSnapshot(snap=>{for(const ch of snap.docChanges()){if(ch.type==='removed')continue;const id=ch.doc.id;try{receive(id,ch.doc.data())}catch(e){}db.doc('inbox/'+id).delete().catch(()=>{})}},()=>{st.textContent='自動登録: 接続できませんでした(JSON 取り込みを使ってください)'})}catch(e){st.textContent='自動登録: この環境では使えません(JSON 取り込みを使ってください)';setSync('同期: この環境では使えません(この端末のみに保存)')}}
 function aiPrompt(){const names=roster().map(r=>r.name);const ex={title:'タイトル',summary:'一覧に出す概要(100文字程度)',company:'企業名',industry:INDUSTRIES[0],size:SIZES[0],purpose:[PURPOSES[1]],product:[PRODUCTS[0]],feature:['Rules Engine'],kpis:[{value:'-40%',label:'立ち上げ工数'}],challenge:'導入前の課題(段落は改行で区切る)',challengeMedia:false,result:'得られた成果',resultMedia:false,customer:{name:'氏名',role:'役職・部署',comment:'ご担当者様の一言コメント'},steps:'構成と設定手順',stepsMedia:true,csm:{name:names[0]||'担当CSMの氏名',comment:'担当CSMコメント'}};
  return `以下の素材から、Gainsight コミュニティの事例記事(インタビュー形式)の入力データを作ってください。\n\n作った JSON は、Claude のアーティファクト用ツール db_write で、事例記事作成ツール(slug: ${SLUG})のデータベースに登録してください(貼り付けは不要です)。\n- op: set / path: inbox/<半角英数字の一意なID。例: a${Date.now().toString(36)}> / data: {\"article\": <下の形の JSON>}\n- 複数の事例がある場合は、事例ごとに、別の path(inbox/…)へ書き込んでください。\n- 登録したら、何件登録したかだけ、短く教えてください。\n- db_write が使えない場合のみ、JSON(コードブロック1つ)を出力してください。\n\nルール:\n- 素材にない事実は、作らない。不明な項目は、空文字 "" や空の配列 [] にする。\n- industry は次のどれか1つ: ${INDUSTRIES.join(' / ')}\n- size は次のどれか1つ: ${SIZES.join(' / ')}\n- purpose(複数可、配列): ${PURPOSES.join(' / ')}\n- product(複数可、配列): ${PRODUCTS.join(' / ')}\n- feature は、使った機能名の配列(自由記述)\n- kpis は、成果の数字を最大3つ(value は短く、例: -40%、label は何の数値か)\n- challenge / result / steps は本文。段落は改行で区切り、HTMLやMarkdownは使わない。steps は手順の番号を付けてよい\n- customer.comment は、お客様の言葉のニュアンスを保つ(発言がない場合は、空にする)\n- csm.name は、次の名簿の中から選ぶ: ${names.length?names.join(' / '):'(名簿は未登録。素材にある氏名を書く)'}\n- challengeMedia / resultMedia / stepsMedia は、あとで画像・動画を貼る予定の節だけ true\n\nJSON の形:\n${JSON.stringify(ex,null,2)}\n\n素材:\n(ここに、インタビューのメモ・議事録・文字起こしなどを貼る)`}
+const WIDGET_HTML=/*__WIDGET_HTML__*/"";
+let pvRoot=null,pvView=null;
+function openPreview(){const host=$('#pvhost');if(!pvRoot)pvRoot=host.attachShadow({mode:'open'});
+ try{pvView&&pvView.destroy&&pvView.destroy()}catch(e){}
+ pvRoot.innerHTML=WIDGET_HTML+'<style>.uc-like,.uc-back,.uc-related{display:none!important}</style>';
+ const it={id:'preview',title:art.title||'(タイトル未入力)',content:art.content,tags:art.tags,createdAt:new Date().toISOString(),authorUsername:'プレビュー'};
+ const c=UCW.articleToCase(it);
+ pvView=UCW.mount({$:(s)=>pvRoot.querySelector(s),props:{},cases:[c],syncHash:false,submit:{mode:'preview'}});
+ const card=pvRoot.querySelector('[data-case="preview"]');if(card)card.click();
+ $('#pvov').classList.add('on');$('#pvov').scrollTop=0}
+$('#pvopen').addEventListener('click',()=>{try{openPreview()}catch(e){toast('プレビューを表示できませんでした: '+e.message)}});
+$('#pvclose').addEventListener('click',()=>{$('#pvov').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#pvov').classList.remove('on')});
 const SLUG='7b2b6a15-6d91-4d0e-87cf-291470a3bc49';
 loadStore();fillCsm();apply(curItem().s);update(false);renderList();
 startInbox();
