@@ -15,6 +15,13 @@
   .uc-inner { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
 
   /* ===== Hero (Inverse: Deep Blue) ===== */
+  .uc-bc { background: #F0F2F6; padding: 14px 0; font-size: .875rem; }
+  .uc-bc ol { list-style: none; margin: 0 auto; padding: 0 32px; max-width: 1280px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .uc-bc li { display: flex; align-items: center; gap: 6px; color: var(--deep-700); }
+  .uc-bc li + li::before { content: "\203A"; color: var(--deep-700); opacity: .7; font-size: 1.1em; }
+  .uc-bc a { color: var(--deep-700); text-decoration: none; }
+  .uc-bc a:hover { text-decoration: underline; }
+  .uc-bc li[aria-current] { color: #5C6B7A; }
   .uc-hero { background: var(--deep-700) url('images/hero.png') center / cover no-repeat; color: #fff; text-align: center; padding: 64px 0 60px; }
   .uc-eyebrow { font-weight: 600; font-size: .8125rem; letter-spacing: 3px; text-transform: uppercase; color: var(--eb-300); margin: 0 0 16px; }
   .uc-hero h2 { margin: 0 auto 20px; font-weight: 500; font-size: clamp(2rem, 4.6vw, 3.5rem); line-height: 1.15; letter-spacing: -0.02em; max-width: 960px; }
@@ -285,6 +292,10 @@
 </style>
 
 <div class="uc">
+  <nav class="uc-bc" aria-label="パンくずリスト"><ol>
+    <li><a href="https://communities.gainsight.com/?lang=ja">ホーム</a></li>
+    <li aria-current="page"><a href="https://communities.gainsight.com/%E3%83%A6%E3%83%BC%E3%82%B9%E3%82%B1%E3%83%BC%E3%82%B9%E4%BA%8B%E4%BE%8B-478">ユースケース事例</a></li>
+  </ol></nav>
   <!-- 一覧ビュー -->
   <div class="uc-list-view">
     <section class="uc-hero">
