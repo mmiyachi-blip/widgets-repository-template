@@ -296,7 +296,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const shown = q || open ? values : values.filter((v, i) => i < COLLAPSED_COUNT || state.sel[key].has(v))
     const items = shown.map((v) => {
       const on = state.sel[key].has(v)
-      return `<label class="uc-check${counts.get(v) ? '' : ' zero'}${on ? ' on' : ''}"><input type="checkbox" data-axis="${key}" data-v="${esc(v)}"${on ? ' checked' : ''}><span>${esc(v)}</span><span class="n">${counts.get(v)}</span></label>`
+      return `<label class="uc-opt${counts.get(v) ? '' : ' zero'}${on ? ' on' : ''}"><input type="checkbox" data-axis="${key}" data-v="${esc(v)}"${on ? ' checked' : ''}><span>${esc(v)}</span><span class="n">${counts.get(v)}</span></label>`
     }).join('')
     const more = !q && values.length > COLLAPSED_COUNT ? `<button type="button" class="uc-showmore" data-more="${key}">${open ? '表示する項目を減らす ▲' : '表示する項目を増やす ▼'}</button>` : ''
     return `<div class="uc-checks">${items || '<p class="uc-nohit">該当する項目がありません</p>'}</div>${more}`

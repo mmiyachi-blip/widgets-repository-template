@@ -4944,7 +4944,7 @@
         "list_connector": "usecase-articles-list-mmiyachi",
         "interview_form_url": "https://forms.gle/KTtor1fdaW1ppjxU8"
       },
-      "version": "1.1.1",
+      "version": "1.1.2",
       "type": "usecase-gallery-mmiyachi"
     }
   ],
