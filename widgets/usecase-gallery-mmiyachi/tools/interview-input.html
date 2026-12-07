@@ -607,7 +607,7 @@ function articleToCase(it) {
   const authorName = it.authorUsername || it.author?.username || it.author?.name || ''
   const plain = textOf(content)
   return {
-    id: String(it.publicId || it.id), topicId: it.id != null ? String(it.id) : '', likes: Number(it.numberOfLikes ?? it.likes ?? (Array.isArray(it.likedBy) ? it.likedBy.length : 0)) || 0, likedByMe: !!(it.hasCurrentUserLiked || it.likedByCurrentUser), title: it.title || '',
+    id: String(it.publicId || it.id), topicId: String(it.id ?? it.topicId ?? it.privateId ?? ''), likes: Number(it.numberOfLikes ?? it.likes ?? (Array.isArray(it.likedBy) ? it.likedBy.length : 0)) || 0, likedByMe: !!(it.hasCurrentUserLiked || it.likedByCurrentUser), title: it.title || '',
     summary: iv.summary || (ai.ai ? (aiSec.summary || textOf(String(content).split(/<pre/i)[0])) : plain).slice(0, 140),
     company: iv.company || aiSec.company || (aiSec.hasInfo ? ANON : ''), industry: iv.industry || '', size: iv.size || '',
     date: String(it.createdAt || it.publishedAt || it.firstPost?.creationDate || '').slice(0, 10),
@@ -647,7 +647,7 @@ async function loadCases(props) {
     // 実データの項目を確認するためのログ(設定 debug を有効にし、ブラウザのコンソールで確認する)
     if (props.debug) console.log('[usecase-gallery] raw search result (first 2):', JSON.parse(JSON.stringify(items.slice(0, 2))), 'total:', items.length)
     return items.map((r) => ({
-      id: String(r.id), title: r.title, summary: r.excerpt || '', company: r.firstPost?.author?.name || '',
+      id: String(r.id), topicId: String(r.id ?? ''), title: r.title, summary: r.excerpt || '', company: r.firstPost?.author?.name || '',
       date: (r.firstPost?.creationDate || '').slice(0, 10),
       ...tagsToAxes(r.tags || r.firstPost?.tags),
       kpis: [],
@@ -737,7 +737,8 @@ function mount({ $, props, cases, syncHash, submit }) {
     rerender()
     try {
       if (c.topicId && typeof web !== 'undefined') { // 実際の記事: CC標準のいいね(ログイン中のユーザー)
-        const art = web.Content.Article(c.topicId)
+        const pid = Number(c.topicId)
+        const art = web.Content.Article(Number.isFinite(pid) ? pid : c.topicId) // privateId は数値で渡す
         // 現在のユーザーの取得に失敗する環境があるため、ユーザーIDを明示して渡す
         const me = await withTimeout(web.Context.User(), 8000).catch(() => null)
         const uid = me && me.userId != null ? String(me.userId) : undefined
