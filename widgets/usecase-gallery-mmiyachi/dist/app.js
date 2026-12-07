@@ -364,7 +364,8 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const ps = (t) => paras(t).map((p) => `<p>${esc(p)}</p>`).join('')
     const html =
       sec('概要', ps(c.summary)) +
-      (c.goal || c.ai.html ? sec('目的', ps(c.goal) + (c.ai.html ? '<p><button type="button" class="uc-btn uc-btn--primary" data-openhtml>完成系イメージを見る</button></p>' : '')) : '') +
+      (c.goal ? sec('目的', ps(c.goal)) : '') +
+      (c.ai.html ? sec('完成系イメージ', '<p><button type="button" class="uc-btn uc-btn--primary" data-openhtml>完成系イメージを見る</button></p>') : '') +
       (c.ai.body ? sec(isSkill ? 'SKILL.md' : 'プロンプト', `<div class="uc-code"><div class="uc-code-bar"><span>${esc([c.ai.kind, c.ai.tool].filter(Boolean).join(' / '))}</span><div><button type="button" data-copy>コピー</button><button type="button" data-download>ダウンロード</button></div></div><pre>${esc(c.ai.body)}</pre></div>`) : '') +
       (c.challenge ? sec('課題', ps(c.challenge)) : '') + (c.tips ? sec('利用時のコツ(Tips)', ps(c.tips)) : '')
     return { html, toc }
