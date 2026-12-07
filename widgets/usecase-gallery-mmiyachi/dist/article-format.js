@@ -1,17 +1,36 @@
 // 事例インタビュー記事の「入稿ルール」。入力画面(Artifacts)が本文を作り、ウィジェットが同じルールで読み取って表示する。
-// 見出し(<h2>)の名前が目印。画像・動画は、記事を登録したあとに管理画面で直接貼る(貼る位置に「【…をここに挿入】」の行を入れておく)。
+// 見出し(<h2>)の名前と順番が目印。表示順は記事の順番どおり。
 //
-//   <h2>事例の概要</h2><p>…</p>
+//   <h2>事例の概要</h2><p>…</p>                                       … 一覧のカード用(ページ上部の情報)
 //   <h2>お客様情報</h2><ul><li>企業名: …</li><li>業種: …</li><li>従業員規模: …</li></ul>
 //   <h2>成果ハイライト</h2><ul><li><strong>-40%</strong> 立ち上げ工数</li>…</ul>
-//   <h2>顧客プロフィール</h2><p>【担当者の写真をここに挿入】</p><p><strong>氏名</strong>(役職)</p><p>プロフィール</p>
-//   <h2>Gainsightコメント</h2><p>【顔写真をここに挿入(任意)】</p><p>コメント</p>
-//   <h2>目的</h2> / <h2>当時の課題</h2> / <h2>取り組み・工夫のポイント</h2> / <h2>構成と手順</h2> / <h2>成果</h2>
+//   --- ここから本文(この順番で表示) ---
+//   <h2>課題</h2><p>…</p>
+//   <h2>成果</h2><p>…</p>
+//   <h2>ご担当者様の一言コメント</h2>   … 丸い写真 + 吹き出し
+//        <p>【ご担当者様の顔写真をここに貼り付けてください】</p>   ← 青文字の目印。管理画面で、写真に置き換える
+//        <p><strong>氏名</strong>(役職)</p>                      ← 太字の氏名 + (役職)
+//        <p>コメント…</p>
+//   <h2>構成と設定手順</h2><p>…</p>
+//   <h2>担当CSMコメント</h2>             … 丸い写真 + 吹き出し(ご担当者様と同じ決まり)
+//
+// 写真のルール(コメントの節の中で):
+//   ・節の中の「最初の画像」が、丸い写真になる。
+//   ・氏名と役職は、節の中の「最初の <strong>氏名</strong>(役職)」の段落。
+//   ・それ以外の段落が、吹き出しのコメントになる。
+//   ・「【…挿入…】」「【…貼り付け…】」の段落は、目印なので表示しない。
+// 画像・動画は、記事を登録したあと、管理画面で目印の行に直接貼る(他の節も、同じ目印の行に貼る)。
+// 古い構成(顧客プロフィール / Gainsightコメント / 目的 / 当時の課題 / 取り組み・工夫のポイント / 構成と手順 / 成果)の記事も、これまでどおり読み取れる。
 //   タグ: 目的カテゴリ・プロダクト・機能 + 「事例インタビュー」(種別の目印)
 
 export const INTERVIEW_TAG = '事例インタビュー'
-export const SECTION_TITLES = ['目的', '当時の課題', '取り組み・工夫のポイント', '構成と手順', '成果']
-const PLACEHOLDER_RE = /^【[^】]*挿入[^】]*】$/
+export const CUSTOMER_COMMENT_TITLE = 'ご担当者様の一言コメント'
+export const CSM_COMMENT_TITLE = '担当CSMコメント'
+export const BODY_TITLES = ['課題', '成果', CUSTOMER_COMMENT_TITLE, '構成と設定手順', CSM_COMMENT_TITLE]
+const COMMENT_ROLES = { [CUSTOMER_COMMENT_TITLE]: 'customer', [CSM_COMMENT_TITLE]: 'csm' }
+const META_TITLES = new Set(['事例の概要', 'お客様情報', '成果ハイライト', '顧客プロフィール', 'Gainsightコメント'])
+const PLACEHOLDER_RE = /^【[^】]*(挿入|貼り付け)[^】]*】$/
+const PLACEHOLDER_P_RE = /<p[^>]*>(?:\s*<[^>]+>)*\s*【[^】]*(?:挿入|貼り付け)[^】]*】\s*(?:<\/[^>]+>\s*)*<\/p>/g
 
 const fEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])
 const fUnesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
@@ -19,23 +38,24 @@ const fParas = (t) => String(t || '').split(/\n+/).map((x) => x.trim()).filter(B
 const fP = (t) => fParas(t).map((p) => `<p>${fEsc(p)}</p>`).join('')
 const fText = (html) => fUnesc(String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|h\d|li|div)>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n').trim()
 
-/** 入力画面の値 → CC記事(title / content / tags)。 */
+/** 入力画面の値 → CC記事(title / content / tags)。表示順は BODY_TITLES の順番。
+ *  貼り付け位置の目印は青文字の段落(記事を登録したあと、管理画面で写真に置き換える)。 */
 export function buildInterviewArticle(d) {
-  const ph = (t) => `<p>${fEsc(t)}</p>`
-  const sec = (title, text, media) => (text || media ? `<h2>${fEsc(title)}</h2>${fP(text)}${media ? ph('【画像・動画をここに挿入】') : ''}` : '')
+  const ph = (t) => `<p><span style="color:#2468ED">${fEsc(t)}</span></p>`
+  const sec = (title, text, media) => (text || media ? `<h2>${fEsc(title)}</h2>${fP(text)}${media ? ph('【ここに画像・動画を貼り付けてください】') : ''}` : '')
+  const who = (p) => (p?.name ? `<p><strong>${fEsc(p.name)}</strong>${p.role ? `(${fEsc(p.role)})` : ''}</p>` : '')
   const kpis = (d.kpis || []).filter((k) => k[0] && k[1])
-  const s = d.sections || {}
+  const cu = d.customer || {}
+  const csm = d.csm || {}
   const content = [
     d.summary ? `<h2>事例の概要</h2>${fP(d.summary)}` : '',
     `<h2>お客様情報</h2><ul><li>企業名: ${fEsc(d.company)}</li>${d.industry ? `<li>業種: ${fEsc(d.industry)}</li>` : ''}${d.size ? `<li>従業員規模: ${fEsc(d.size)}</li>` : ''}</ul>`,
     kpis.length ? `<h2>成果ハイライト</h2><ul>${kpis.map((k) => `<li><strong>${fEsc(k[0])}</strong> ${fEsc(k[1])}</li>`).join('')}</ul>` : '',
-    `<h2>顧客プロフィール</h2>${ph('【担当者の写真をここに挿入】')}<p><strong>${fEsc(d.profile?.name)}</strong>${d.profile?.role ? `(${fEsc(d.profile.role)})` : ''}</p>${fP(d.profile?.bio)}`,
-    d.comment ? `<h2>Gainsightコメント</h2>${ph('【コメントする方の顔写真をここに挿入(任意)】')}${fP(d.comment)}` : '',
-    sec('目的', s.goal, s.goalMedia),
-    sec('当時の課題', s.challenge, s.challengeMedia),
-    sec('取り組み・工夫のポイント', s.approach, s.approachMedia),
-    sec('構成と手順', s.steps, s.stepsMedia),
-    sec('成果', s.result, s.resultMedia),
+    sec('課題', d.challenge, d.challengeMedia),
+    sec('成果', d.result, d.resultMedia),
+    cu.name || cu.comment ? `<h2>${CUSTOMER_COMMENT_TITLE}</h2>${ph('【ご担当者様の顔写真をここに貼り付けてください(丸く表示されます)】')}${who(cu)}${fP(cu.comment)}` : '',
+    sec('構成と設定手順', d.steps, d.stepsMedia),
+    csm.name || csm.comment ? `<h2>${CSM_COMMENT_TITLE}</h2>${csm.photo ? `<p><img src="${fEsc(csm.photo)}" alt="${fEsc(csm.name)}"></p>` : ph('【担当CSMの顔写真をここに貼り付けてください(丸く表示されます)】')}${who(csm)}${fP(csm.comment)}` : '',
   ].join('')
   const t = d.tags || {}
   return { title: d.title, content, tags: [...(t.purpose || []), ...(t.product || []), ...(t.feature || []), INTERVIEW_TAG] }
@@ -71,9 +91,20 @@ export function sanitizeHtml(html) {
   return out.innerHTML
 }
 
-/** CC記事の本文 → 表示用の構造。見つからない部分は空のまま。 */
+/** コメントの節(丸い写真 + 吹き出し)を読み取る。最初の画像=写真、最初の <strong>氏名</strong>(役職) の段落=氏名と役職、残り=コメント。 */
+function parseCommentSection(body) {
+  const img = /<img[^>]*src="([^"]+)"/i.exec(body)
+  let rest = String(body).replace(PLACEHOLDER_P_RE, '').replace(/<img[^>]*>/gi, '')
+  let name = ''
+  let position = ''
+  rest = rest.replace(/<p[^>]*>\s*<strong>([^<]*)<\/strong>\s*(?:[(（]([^)）<]*)[)）])?\s*<\/p>/i, (m0, n, r) => { name = fUnesc(n).trim(); position = fUnesc(r || '').trim(); return '' })
+  return { photo: img ? safeImg(fUnesc(img[1])) : '', name, position, text: fText(rest) }
+}
+
+/** CC記事の本文 → 表示用の構造。見つからない部分は空のまま。
+ *  blocks: 本文の節を、記事の順番どおりに並べたもの([{type:'section', title, html} | {type:'comment', who:'customer'|'csm', title, photo, name, position, text}])。 */
 export function parseInterviewArticle(html) {
-  const out = { summary: '', company: '', industry: '', size: '', kpis: [], profile: null, comment: null, sections: [] }
+  const out = { summary: '', company: '', industry: '', size: '', kpis: [], profile: null, comment: null, sections: [], blocks: [] }
   const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
   parts.forEach((part) => {
     const m = /^([\s\S]*?)<\/h2>([\s\S]*)$/i.exec(part)
@@ -88,14 +119,18 @@ export function parseInterviewArticle(html) {
       out.kpis = [...body.matchAll(/<li[^>]*>\s*<strong>([^<]*)<\/strong>\s*([^<]*)<\/li>/g)].map((x) => [fUnesc(x[1]).trim(), fUnesc(x[2]).trim()])
     } else if (title === '顧客プロフィール') {
       const img = /<img[^>]*src="([^"]+)"/i.exec(body)
-      const nm = /<strong>([^<]*)<\/strong>\s*(?:[(（]([^)）<]*)[)）])?/i.exec(body)
-      const bio = fText(body.replace(/<img[^>]*>/gi, '').replace(/<p[^>]*>\s*<strong>[\s\S]*?<\/p>/i, '').replace(/<p[^>]*>【[^】]*挿入[^】]*】<\/p>/g, ''))
+      const nm = /<strong>([^<]*)<\/strong>\s*(?:[(（]([^)）<]*)[)）])?/i.exec(body.replace(PLACEHOLDER_P_RE, ''))
+      const bio = fText(body.replace(/<img[^>]*>/gi, '').replace(/<p[^>]*>\s*<strong>[\s\S]*?<\/p>/i, '').replace(PLACEHOLDER_P_RE, ''))
       out.profile = { photo: img ? safeImg(fUnesc(img[1])) : '', name: nm ? fUnesc(nm[1]).trim() : '', role: nm && nm[2] ? fUnesc(nm[2]).trim() : '', bio }
     } else if (title === 'Gainsightコメント') {
       const img = /<img[^>]*src="([^"]+)"/i.exec(body)
-      out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(/<p[^>]*>【[^】]*挿入[^】]*】<\/p>/g, '')) }
-    } else {
-      out.sections.push({ title, html: sanitizeHtml(body) })
+      out.comment = { avatar: img ? safeImg(fUnesc(img[1])) : '', text: fText(body.replace(/<img[^>]*>/gi, '').replace(PLACEHOLDER_P_RE, '')) }
+    } else if (COMMENT_ROLES[title]) {
+      out.blocks.push({ type: 'comment', who: COMMENT_ROLES[title], title, ...parseCommentSection(body) })
+    } else if (!META_TITLES.has(title)) {
+      const sec = { title, html: sanitizeHtml(body) }
+      out.sections.push(sec)
+      out.blocks.push({ type: 'section', ...sec })
     }
   })
   return out

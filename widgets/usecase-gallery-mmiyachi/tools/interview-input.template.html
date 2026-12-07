@@ -1,4 +1,4 @@
-<title>事例インタビュー入稿</title>
+<title>事例記事作成ツール</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -8,7 +8,7 @@ body{margin:0;background:#fff;color:var(--deep);font-family:'Montserrat','Noto S
 .top{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:28px max(16px,env(safe-area-inset-left,0px));background:var(--d700);color:#fff}
 .wrap{max-width:1280px;margin:0 auto}
 .top h1{margin:0 0 6px;font-size:1.75rem;font-weight:500;letter-spacing:-.02em}.top h1 b{color:var(--eb300);font-weight:700}
-.top p{margin:0;color:rgba(255,255,255,.85);font-size:.875rem;max-width:760px}
+.top p{margin:0;color:rgba(255,255,255,.85);font-size:.875rem;max-width:820px}
 .eyebrow{font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--eb300);margin:0 0 8px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:28px;align-items:start}
 .col{display:flex;flex-direction:column;gap:20px;min-width:0}
@@ -26,6 +26,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .chip[aria-pressed="true"]{background:var(--eb);border-color:var(--eb);color:#fff}
 .chk{flex-direction:row;align-items:center;font-weight:500;font-size:.8125rem;gap:8px;color:var(--muted)}.chk input{width:18px;height:18px;accent-color:var(--eb)}
 small{color:var(--muted);font-size:.75rem;font-weight:400}
+.hint{background:var(--eb50);border-radius:16px;padding:10px 14px;font-size:.8125rem;font-weight:500;color:var(--deep)}
+.blue{color:var(--eb);font-weight:600}
 .out{position:sticky;top:12px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .card{background:#fff;border:1px solid rgba(13,37,56,.1);border-radius:24px;padding:20px;box-shadow:0 12px 24px rgba(13,37,56,.06)}
 .card h3{margin:0 0 10px;font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--d700)}
@@ -38,95 +40,142 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
 .prev h2{font-size:1.0625rem;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--deep)}.prev h2:first-child{margin-top:0}.prev p{margin:0 0 8px}
 .steps{margin:0;padding-left:1.2em;font-size:.8125rem;line-height:1.9}
 .warn{background:var(--peach);border-radius:16px;padding:10px 14px;font-size:.8125rem;font-weight:500}
+.warn ul{margin:6px 0 0;padding-left:1.2em}
 .toast{font-size:.8125rem;font-weight:600;color:var(--eb);min-height:1.2em}
+.order{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:.75rem;font-weight:600}
+.order li{background:var(--eb50);border-radius:999px;padding:4px 12px}.order li+li::before{content:"→ ";color:var(--eb)}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.out{position:static}.kpi{grid-template-columns:1fr}}
 </style>
 
-<div class="top"><div class="wrap"><p class="eyebrow">Interview article input</p><h1>事例インタビュー<b>入稿</b></h1>
-<p>入力すると、CCの記事の「タイトル・タグ・本文」を作ります。本文は、ウィジェットが事例ページとして表示できる決まった見出しで作られます。画像・動画は、記事を登録したあと、管理画面で直接貼ってください。</p></div></div>
+<div class="top"><div class="wrap"><p class="eyebrow">Use case article builder</p><h1>事例記事<b>作成ツール</b></h1>
+<p>AI活用以外の事例(インタビュー記事)を、決まった構成の記事にして、コミュニティの下書きとして作ります。入力して、下の「Claude に貼る依頼文」をコピーし、Claude に貼ると、MCP 経由で下書きが作られます。写真は、記事ができたあとに、管理画面で青文字の目印の行に貼ってください。</p></div></div>
 
 <div class="wrap grid">
 <form class="col" id="f" onsubmit="return false">
+  <div class="hint">記事の並び順(ウィジェットは、この順番で表示します): <ol class="order" style="margin-top:6px"><li>課題</li><li>成果</li><li>ご担当者様の一言コメント</li><li>構成と設定手順</li><li>担当CSMコメント</li></ol></div>
   <fieldset><legend>事例の基本</legend>
-    <label>タイトル<input id="title" placeholder="例: Journey Orchestrator で導入90日の接点を標準化"></label>
+    <label>タイトル<em>必須</em><input id="title" placeholder="例: Journey Orchestrator で導入90日の接点を標準化"></label>
     <label>概要(一覧のカードに表示。100文字程度)<textarea id="summary" rows="2"></textarea></label>
   </fieldset>
   <fieldset><legend>お客様情報</legend>
-    <div class="row"><label>企業名<input id="company"></label>
+    <div class="row"><label>企業名<em>必須</em><input id="company"></label>
     <label>業種<select id="industry"></select></label>
     <label>従業員規模<select id="size"></select></label></div>
   </fieldset>
-  <fieldset><legend>成果ハイライト(最大3つ)</legend>
+  <fieldset><legend>成果ハイライト(最大3つ。ページ上部に数字で表示)</legend>
     <div class="kpi"><label>数値<input data-kv="0" placeholder="-40%"></label><label>ラベル<input data-kl="0" placeholder="立ち上げ工数"></label></div>
     <div class="kpi"><label>数値<input data-kv="1"></label><label>ラベル<input data-kl="1"></label></div>
     <div class="kpi"><label>数値<input data-kv="2"></label><label>ラベル<input data-kl="2"></label></div>
   </fieldset>
-  <fieldset><legend>顧客プロフィール(写真は管理画面で貼る)</legend>
-    <div class="row"><label>氏名<input id="pname"></label><label>役職・部署<input id="prole"></label></div>
-    <label>プロフィール<textarea id="pbio" rows="3"></textarea></label>
+  <fieldset><legend>1. 課題</legend>
+    <label>本文<textarea id="s-challenge" rows="5" placeholder="導入前に抱えていた課題を書いてください。"></textarea></label>
+    <label class="chk"><input type="checkbox" id="m-challenge"><span>この下に、画像・動画を貼り付ける位置(青文字の目印)を作る</span></label>
   </fieldset>
-  <fieldset><legend>Gainsight コメント</legend>
-    <label>おすすめコメント<textarea id="comment" rows="3" placeholder="〜のところが素晴らしいです。こういう方はぜひ参考に実践してください!"></textarea></label>
+  <fieldset><legend>2. 成果</legend>
+    <label>本文<textarea id="s-result" rows="5" placeholder="得られた成果を書いてください。"></textarea></label>
+    <label class="chk"><input type="checkbox" id="m-result"><span>この下に、画像・動画を貼り付ける位置(青文字の目印)を作る</span></label>
+  </fieldset>
+  <fieldset><legend>3. ご担当者様の一言コメント(丸い写真 + 吹き出し)</legend>
+    <div class="row"><label>氏名<input id="cname" placeholder="例: 山田 花子"></label><label>役職・部署<input id="crole" placeholder="例: カスタマーサクセス部 マネージャー"></label></div>
+    <label>コメント<textarea id="ccomment" rows="4" placeholder="導入して実感したこと、他のお客様へのおすすめなど。"></textarea></label>
+    <small>顔写真は、記事を作ったあとに、管理画面で、青文字の「【ご担当者様の顔写真をここに貼り付けてください】」の行に貼ります(この行の次の氏名・役職・コメントと一緒に、丸い写真 + 吹き出しで表示されます)。</small>
+  </fieldset>
+  <fieldset><legend>4. 構成と設定手順</legend>
+    <label>本文<textarea id="s-steps" rows="6" placeholder="実際の設定の手順を書いてください。"></textarea></label>
+    <label class="chk"><input type="checkbox" id="m-steps"><span>この下に、画像・動画を貼り付ける位置(青文字の目印)を作る</span></label>
+  </fieldset>
+  <fieldset><legend>5. 担当CSMコメント(丸い写真 + 吹き出し)</legend>
+    <label>担当CSM<select id="csmsel"></select></label>
+    <div id="csmmanual" class="row" hidden>
+      <label>氏名<input id="csmname"></label><label>役職<input id="csmrole" placeholder="例: カスタマーサクセスマネージャー"></label>
+      <label>顔写真のURL(任意)<input id="csmphoto" placeholder="https://…(コミュニティに上げた画像のURL)"></label>
+    </div>
+    <div id="csminfo"><small></small></div>
+    <label>コメント<textarea id="csmcomment" rows="4" placeholder="〜のところが素晴らしいです。こういう方はぜひ参考に実践してください!"></textarea></label>
+    <div class="btns"><button type="button" class="btn ghost" id="csmsave" hidden>この人を一覧に登録(この端末のみ)</button><button type="button" class="btn ghost" id="csmexport" hidden>登録済みの一覧(JSON)をコピー</button></div>
+    <small>担当CSMを一覧から選ぶと、氏名・役職・顔写真が自動で入ります。コメントだけ書けば OK です。一覧に写真のURLがない人は、青文字の目印の行が入るので、管理画面で写真を貼ってください。</small>
   </fieldset>
   <fieldset><legend>タグ(一覧の絞り込みに使われます)</legend>
     <div><small>目的カテゴリ</small><div class="chips" id="purpose"></div></div>
     <div><small>プロダクト</small><div class="chips" id="product"></div></div>
     <label>使用した機能(カンマ区切り)<input id="feature" placeholder="Rules Engine, Scorecards"></label>
   </fieldset>
-  <fieldset><legend>本文(見出しごとに入力)</legend>
-    <div id="secs"></div>
-  </fieldset>
 </form>
 
 <div class="out">
-  <div class="card"><h3>1. タイトル</h3><div class="val" id="o-title">-</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="title">タイトルをコピー</button></div></div>
-  <div class="card"><h3>2. タグ(カンマ区切り)</h3><div class="val" id="o-tags">-</div><div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="tags">タグをコピー</button></div></div>
-  <div class="card"><h3>3. 本文</h3>
-    <div class="prev" id="prev"></div>
-    <label style="margin-top:12px;max-width:260px">カテゴリID(MCP用JSONに入ります)<input id="catid" inputmode="numeric" placeholder="例: 120"></label>
-    <div class="btns" style="margin-top:12px"><button class="btn" data-copy="html">本文のHTMLをコピー</button><button class="btn dark" data-copy="rich">プレビューをそのままコピー</button><button class="btn ghost" data-copy="json">MCP用JSONをコピー</button></div>
-    <div class="toast" id="toast" role="status"></div>
-    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:.8125rem;font-weight:600">本文のHTML(確認用)</summary><pre id="o-html" style="margin-top:8px"></pre></details>
+  <div class="card" id="chk" hidden><div class="warn"><b>確認してください</b><ul id="chk-l"></ul></div></div>
+  <div class="card"><h3>1. カテゴリID</h3>
+    <label style="max-width:260px">事例記事を置くカテゴリのID<input id="catid" inputmode="numeric" value="478"></label>
   </div>
-  <div class="card"><h3>管理画面への貼り付け手順</h3>
-    <ol class="steps"><li>管理画面で、カテゴリ「活用ユースケース集」に新しい記事を作る(下書き)。</li><li>上の「タイトル」を貼る。</li><li>「本文のHTMLをコピー」を、エディタのソースコード表示に貼る。ソース表示がなければ、「プレビューをそのままコピー」を本文に貼る。</li><li>「タグ」を貼る(1つずつ追加する場合があります)。</li><li>【…をここに挿入】の行を、担当者の写真・画像・動画に置き換える。</li><li>内容を確認して公開する。</li></ol>
-    <p class="warn" style="margin:12px 0 0">見出しの名前(事例の概要・顧客プロフィール・目的 など)は変えないでください。一覧のページが、この名前で読み取ります。「【…をここに挿入】」の行は、残っていても表示されません。</p>
+  <div class="card"><h3>2. Claude に貼る依頼文(MCPで下書きを作る)</h3>
+    <p style="margin:0 0 10px;font-size:.8125rem">コピーして、Claude(Gainsight コミュニティの MCP をつないだ会話)に貼ると、下書きの記事が作られます。公開は、管理画面で確認してから行います。</p>
+    <div class="btns"><button class="btn" data-copy="req">依頼文をコピー</button><button class="btn ghost" data-copy="json">MCP用JSONをコピー</button><button class="btn ghost" data-copy="html">本文HTMLをコピー</button></div>
+    <div class="toast" id="toast" role="status"></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:.8125rem;font-weight:600">依頼文の中身(確認用)</summary><pre id="o-req" style="margin-top:8px"></pre></details>
+  </div>
+  <div class="card"><h3>3. タイトル・タグ</h3><div class="val" id="o-title">-</div><div class="val" id="o-tags" style="margin-top:6px;font-weight:500">-</div>
+    <p style="margin:10px 0 0;font-size:.8125rem"><b>タグは MCP では付けられません。</b>下書きができたら、管理画面の記事の編集で、上のタグを付けてください(付けないと一覧の絞り込みに出ません)。</p>
+    <div class="btns" style="margin-top:10px"><button class="btn ghost" data-copy="title">タイトルをコピー</button><button class="btn ghost" data-copy="tags">タグをコピー</button></div></div>
+  <div class="card"><h3>4. 本文のプレビュー</h3>
+    <div class="prev" id="prev"></div>
+  </div>
+  <div class="card"><h3>下書きができたあとの作業</h3>
+    <ol class="steps"><li>管理画面で、できた下書きを開く。</li><li>タグを付ける(上の「3. タイトル・タグ」)。</li><li>青文字の「【…顔写真をここに貼り付けてください】」の行を、写真に置き換える(ご担当者様、担当CSM)。画像・動画の目印の行も、貼る内容に置き換える。</li><li>見出しの名前と順番(課題 / 成果 / ご担当者様の一言コメント / 構成と設定手順 / 担当CSMコメント)は、変えない。</li><li>内容を確認して、公開する。</li></ol>
+    <p class="warn" style="margin:12px 0 0">写真は「コメントの節の中の最初の画像」が丸い写真になります。氏名・役職は、太字の氏名 +(役職)の行です。この行は消さないでください。青文字の目印の行は、残っていても表示されません。</p>
   </div>
 </div>
 </div>
 
 <script>
 /*__ARTICLE_FORMAT__*/
+const CSM_ROSTER=/*__CSM_ROSTER__*/[];
 const INDUSTRIES=['SaaS','IT サービス','製造業','金融','通信','EC','小売','ヘルスケア','その他'];
 const SIZES=['〜100名','100〜300名','300〜1,000名','1,000名以上'];
 const PURPOSES=['AI活用','オンボーディング自動化','チャーン防止','顧客ヘルス可視化','更新率向上','顧客コミュニティ活性化'];
 const PRODUCTS=['カスタマーサクセス','Staircase AI','カスタマーコミュニティ','Skilljar','PX'];
-const SECS=[['goal','目的','この事例の目的を書いてください。'],['challenge','当時の課題','導入前に抱えていた課題を書いてください。'],['approach','取り組み・工夫のポイント','取り組みの内容と、工夫した点を書いてください。'],['steps','構成と手順','実際の設定の手順を書いてください。'],['result','成果','得られた成果を書いてください。']];
 const $=(s)=>document.querySelector(s);
 const state={purpose:new Set(),product:new Set()};
 const opt=(a)=>'<option value="">選択してください</option>'+a.map(x=>`<option>${x}</option>`).join('');
 $('#industry').innerHTML=opt(INDUSTRIES);$('#size').innerHTML=opt(SIZES);
 const chips=(id,list,set)=>{$(id).innerHTML=list.map(v=>`<button type="button" class="chip" aria-pressed="false" data-v="${v}">${v}</button>`).join('');$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);b.setAttribute('aria-pressed',String(set.has(v)));update()})};
 chips('#purpose',PURPOSES,state.purpose);chips('#product',PRODUCTS,state.product);
-$('#secs').innerHTML=SECS.map(([k,t,ph])=>`<label style="margin-bottom:14px">${t}<textarea id="s-${k}" rows="4" placeholder="${ph}"></textarea><span class="chk"><input type="checkbox" id="m-${k}"><span>この下に、画像・動画を入れる位置を作る</span></span></label>`).join('');
-const KEY='uc-interview-input-v1';
-const ids=['catid','title','summary','company','industry','size','pname','prole','pbio','comment','feature',...SECS.map(s=>'s-'+s[0])];
-function data(){const kv=[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()]);const s={};SECS.forEach(([k])=>{s[k]=$('#s-'+k).value.trim();s[k+'Media']=$('#m-'+k).checked});
- return {title:$('#title').value.trim(),summary:$('#summary').value.trim(),company:$('#company').value.trim(),industry:$('#industry').value,size:$('#size').value,kpis:kv,profile:{name:$('#pname').value.trim(),role:$('#prole').value.trim(),bio:$('#pbio').value.trim()},comment:$('#comment').value.trim(),sections:s,tags:{purpose:[...state.purpose],product:[...state.product],feature:$('#feature').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean)}}}
+/* 担当CSMの名簿: ファイル(tools/csm-roster.json)の一覧 + この端末で登録した人 */
+const RKEY='uc-csm-roster-v1';
+const localRoster=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return []}};
+const roster=()=>[...CSM_ROSTER,...localRoster().filter(l=>!CSM_ROSTER.some(r=>r.name===l.name))];
+function fillCsm(sel){const r=roster();$('#csmsel').innerHTML='<option value="">選択してください</option>'+r.map((p,i)=>`<option value="${i}">${p.name}${p.role?`(${p.role})`:''}</option>`).join('')+'<option value="manual">その他(手入力)</option>';if(sel!==undefined)$('#csmsel').value=sel}
+function csm(){const v=$('#csmsel').value;if(v==='manual')return{name:$('#csmname').value.trim(),role:$('#csmrole').value.trim(),photo:$('#csmphoto').value.trim()};const p=roster()[Number(v)];return p&&v!==''?{name:p.name,role:p.role||'',photo:p.photo||''}:{name:'',role:'',photo:''}}
+function csmUi(){const man=$('#csmsel').value==='manual';$('#csmmanual').hidden=!man;$('#csmsave').hidden=!man;$('#csmexport').hidden=!localRoster().length;const c=csm();$('#csminfo small').textContent=c.name?`選択中: ${c.name}${c.role?`(${c.role})`:''} / 顔写真: ${c.photo?'登録済み(記事に埋め込まれます)':'なし(青文字の目印の行が入ります)'}`:''}
+const KEY='uc-interview-input-v2';
+const ids=['catid','title','summary','company','industry','size','cname','crole','ccomment','csmcomment','csmname','csmrole','csmphoto','feature','s-challenge','s-result','s-steps'];
+const checks=['m-challenge','m-result','m-steps'];
+function data(){const kv=[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()]);const v=(id)=>$('#'+id).value.trim();
+ return {title:v('title'),summary:v('summary'),company:v('company'),industry:$('#industry').value,size:$('#size').value,kpis:kv,
+  challenge:v('s-challenge'),challengeMedia:$('#m-challenge').checked,result:v('s-result'),resultMedia:$('#m-result').checked,steps:v('s-steps'),stepsMedia:$('#m-steps').checked,
+  customer:{name:v('cname'),role:v('crole'),comment:v('ccomment')},csm:{...csm(),comment:v('csmcomment')},
+  tags:{purpose:[...state.purpose],product:[...state.product],feature:$('#feature').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean)}}}
 let art=null;
-function update(){const d=data();art=buildInterviewArticle(d);$('#o-title').textContent=art.title||'-';$('#o-tags').textContent=art.tags.join(', ');$('#prev').innerHTML=art.content;$('#o-html').textContent=art.content;
- try{localStorage.setItem(KEY,JSON.stringify({d,p:[...state.purpose],pr:[...state.product],cat:$('#catid').value}))}catch(e){}}
-document.addEventListener('input',update);
-function restore(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(!r)return;const d=r.d;
- ['title','summary','company','industry','size','feature','comment'].forEach(k=>{$('#'+k).value=d[k]||''});$('#pname').value=d.profile?.name||'';$('#prole').value=d.profile?.role||'';$('#pbio').value=d.profile?.bio||'';
- d.kpis?.forEach((k,i)=>{$(`[data-kv="${i}"]`).value=k[0]||'';$(`[data-kl="${i}"]`).value=k[1]||''});SECS.forEach(([k])=>{$('#s-'+k).value=d.sections?.[k]||'';$('#m-'+k).checked=!!d.sections?.[k+'Media']});
- $('#catid').value=r.cat||'';(r.p||[]).forEach(v=>state.purpose.add(v));(r.pr||[]).forEach(v=>state.product.add(v));document.querySelectorAll('.chip').forEach(b=>{const set=b.parentElement.id==='purpose'?state.purpose:state.product;b.setAttribute('aria-pressed',String(set.has(b.dataset.v)))})}catch(e){}}
-restore();update();
-const toast=(m)=>{$('#toast').textContent=m;setTimeout(()=>{$('#toast').textContent=''},2500)};
+const catId=()=>Number($('#catid').value)||0;
+function request(a){const tags=a.tags.join('、');
+ return `次の内容で、Gainsight コミュニティ(Customer Communities)に、事例記事の「下書き」を1件作成してください。\n\n- 使うツール: admin_create_article(下書きで作成されます。公開はしません)\n- categoryId: ${catId()||'(未入力: 先に確認してください)'}\n- title: ${a.title}\n- content: 下の HTML を、そのまま(要約・修正・書き換えをせず)渡してください。\n\n作成したら、記事のIDとURLを教えてください。また、MCP ではタグを付けられないため、私が管理画面で付けるタグとして、次を伝えてください: ${tags}\n\n--- content(HTML)ここから ---\n${a.content}\n--- content(HTML)ここまで ---`}
+function update(){const d=data();art=buildInterviewArticle(d);csmUi();
+ $('#o-title').textContent=art.title||'-';$('#o-tags').textContent='タグ: '+art.tags.join(', ');$('#prev').innerHTML=art.content;$('#o-req').textContent=request(art);
+ const w=[];if(!d.title)w.push('タイトルが空です');if(!d.company)w.push('企業名が空です');if(!d.challenge)w.push('「課題」が空です');if(!d.result)w.push('「成果」が空です');if(!d.customer.name&&!d.customer.comment)w.push('「ご担当者様の一言コメント」が空です(節ごと作られません)');if(!d.steps)w.push('「構成と設定手順」が空です');if(!d.csm.name&&!d.csm.comment)w.push('「担当CSMコメント」が空です(節ごと作られません)');if(d.csm.comment&&!d.csm.name)w.push('担当CSMを選んでください(氏名が空です)');if(!d.tags.purpose.length||!d.tags.product.length)w.push('目的カテゴリ・プロダクトのタグを選んでください');if(!catId())w.push('カテゴリIDが空です');
+ $('#chk').hidden=!w.length;$('#chk-l').innerHTML=w.map(x=>`<li>${x}</li>`).join('');
+ try{localStorage.setItem(KEY,JSON.stringify({v:Object.fromEntries(ids.map(i=>[i,$('#'+i).value])),c:Object.fromEntries(checks.map(i=>[i,$('#'+i).checked])),p:[...state.purpose],pr:[...state.product],csm:$('#csmsel').value,kv:d.kpis}))}catch(e){}}
+function restore(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(!r)return;ids.forEach(i=>{if(r.v[i]!==undefined&&!(i==='catid'&&!r.v[i]))$('#'+i).value=r.v[i]});checks.forEach(i=>{$('#'+i).checked=!!r.c?.[i]});
+ (r.kv||[]).forEach((k,i)=>{$(`[data-kv="${i}"]`).value=k[0]||'';$(`[data-kl="${i}"]`).value=k[1]||''});
+ (r.p||[]).forEach(v=>state.purpose.add(v));(r.pr||[]).forEach(v=>state.product.add(v));document.querySelectorAll('.chip').forEach(b=>{const set=b.parentElement.id==='purpose'?state.purpose:state.product;b.setAttribute('aria-pressed',String(set.has(b.dataset.v)))});
+ if(r.csm!==undefined)$('#csmsel').value=r.csm}catch(e){}}
+fillCsm();restore();update();
+document.addEventListener('input',update);document.addEventListener('change',update);
+$('#csmsave').addEventListener('click',()=>{const c=csm();if(!c.name){toast('氏名を入力してください');return}const l=localRoster().filter(x=>x.name!==c.name);l.push(c);try{localStorage.setItem(RKEY,JSON.stringify(l))}catch(e){}fillCsm();const i=roster().findIndex(x=>x.name===c.name);$('#csmsel').value=String(i);update();toast('一覧に登録しました(この端末のみ)')});
+$('#csmexport').addEventListener('click',async()=>{toast(await copy(JSON.stringify(roster(),null,2))?'一覧(JSON)をコピーしました。tools/csm-roster.json に貼ると、全員の一覧になります':'コピーできませんでした')});
+const toast=(m)=>{$('#toast').textContent=m;setTimeout(()=>{$('#toast').textContent=''},3500)};
 async function copy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}t.remove();return ok}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;let ok=false;
  if(k==='title')ok=await copy(art.title);else if(k==='tags')ok=await copy(art.tags.join(', '));else if(k==='html')ok=await copy(art.content);
- else if(k==='json')ok=await copy(JSON.stringify({title:art.title,content:art.content,tags:art.tags,categoryId:Number($('#catid').value)||null},null,2));
- else if(k==='rich'){const r=document.createRange();r.selectNodeContents($('#prev'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch(e2){}s.removeAllRanges()}
+ else if(k==='req')ok=await copy(request(art));
+ else if(k==='json')ok=await copy(JSON.stringify({title:art.title,content:art.content,categoryId:catId()||null},null,2));
  toast(ok?'コピーしました':'コピーできませんでした。内容を選択して手動でコピーしてください')});
 </script>

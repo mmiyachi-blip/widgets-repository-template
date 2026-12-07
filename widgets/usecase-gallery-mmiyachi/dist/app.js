@@ -84,7 +84,7 @@ export function articleToCase(it) {
   const content = it.content || it.firstPost?.content || ''
   const names = tagNames(it.tags || it.firstPost?.tags)
   const ai = aiFromContent({ content, tags: names })
-  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*顧客プロフィール/.test(content))
+  const isInterview = !ai.ai && (names.includes(INTERVIEW_TAG) || /<h2[^>]*>\s*(顧客プロフィール|ご担当者様の一言コメント|担当CSMコメント)/.test(content))
   const ia = isInterview ? parseInterviewArticle(content) : null
   const iv = ai.ai ? {} : ia ? { summary: ia.summary, company: ia.company, industry: ia.industry, size: ia.size, kpis: ia.kpis, author: ia.profile ? { name: ia.profile.name, role: ia.profile.role, bio: ia.profile.bio, avatar: ia.profile.photo } : undefined } : parseInterviewBody(content)
   const aiSec = ai.ai ? parseAiSections(content) : {}
@@ -98,7 +98,7 @@ export function articleToCase(it) {
     ...tagsToAxes(names), kpis: iv.kpis || [], image: it.featuredImage || '',
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
     author: iv.author || (aiSec.authorName ? { name: aiSec.authorName, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
-    challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { profile: ia.profile, comment: ia.comment, sections: ia.sections } : undefined, ...ai,
+    challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
   }
 }
 const findArray = (res) => {
@@ -365,6 +365,17 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const iv = c.interview
     const toc = []
     let html = ''
+    // 新しい構成(ご担当者様の一言コメント / 担当CSMコメント): 記事の節を、記事の順番どおりに表示する
+    if ((iv.blocks || []).some((b) => b.type === 'comment')) {
+      iv.blocks.forEach((b) => {
+        const id = 'uc-s' + (toc.length + 1)
+        toc.push([id, b.title])
+        if (b.type === 'comment') {
+          html += `<section class="uc-iv-comment uc-iv-comment--${b.who}" id="${id}"><span class="uc-avatar uc-avatar--lg">${b.photo ? `<img src="${esc(b.photo)}" alt="" onerror="this.remove()">` : esc(initials(b.name || (b.who === 'csm' ? 'G' : '?')))}</span><div class="uc-bubble"><small>${esc(b.title)}</small>${b.name ? `<b class="uc-who">${esc(b.name)}${b.position ? `<span>${esc(b.position)}</span>` : ''}</b>` : ''}${paras(b.text).map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>`
+        } else html += `<section class="uc-rich"><h3 id="${id}">${esc(b.title)}</h3>${sanitizeHtml(b.html)}</section>`
+      })
+      return { html, toc }
+    }
     const pr = iv.profile
     if (pr && (pr.name || pr.photo || pr.bio)) {
       html += `<section class="uc-iv-profile"><div class="uc-iv-photo">${pr.photo ? `<img src="${esc(pr.photo)}" alt="" onerror="this.remove()">` : `<span>${esc(initials(pr.name))}</span>`}</div>
