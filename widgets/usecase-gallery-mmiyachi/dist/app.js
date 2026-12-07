@@ -3,10 +3,9 @@ import { AXES, CASES, AUTHORS, INDUSTRIES, SIZES, AI_TOOLS, AI_KINDS } from './c
 import { INTERVIEW_TAG, parseInterviewArticle, sanitizeHtml } from './article-format.js'
 
 const PAGE_SIZE = 9
-const COLLAPSED_COUNT = 7
+const COLLAPSED_COUNT = 5
 const KEYS = { purpose: 'p', product: 'pr', feature: 'f' }
 const DEFAULT_INTERVIEW_FORM_URL = 'https://forms.gle/KTtor1fdaW1ppjxU8'
-const SIDE_KEY = 'usecase-gallery:side'
 const NEW_DAYS = 60
 const isNew = (c) => c.date && Date.now() - new Date(c.date).getTime() < NEW_DAYS * 864e5
 const tagCls = (v) => (v === 'AI活用' ? 'uc-tag ai' : 'uc-tag p')
@@ -193,7 +192,7 @@ export function buildArticle(c) {
 export function mount({ $, props, cases, syncHash, submit }) {
   const state = {
     sel: { purpose: new Set(), product: new Set(), feature: new Set() },
-    q: '', page: 1, caseId: null, view: 'list', expanded: new Set(),
+    q: '', page: 1, caseId: null, view: 'list', expanded: new Set(), accOpen: new Set(['purpose', 'product']), facetQ: { purpose: '', product: '', feature: '' },
   }
   const byId = new Map(cases.map((c) => [c.id, c]))
   const authorOf = (c) => c.author || AUTHORS[c.id]
@@ -232,18 +231,6 @@ export function mount({ $, props, cases, syncHash, submit }) {
       was ? localLikes.add(c.id) : localLikes.delete(c.id)
       fail('送信できませんでした。ログインしているか確認してください。')
     } finally { c.likeBusy = false }
-  }
-  // 左の絞り込みの開閉・ピン留め(端末内に保存。広い画面は開、狭い画面は閉が初期値)
-  const sideState = { open: !(window.matchMedia && window.matchMedia('(max-width: 960px)').matches), pinned: false }
-  try { Object.assign(sideState, JSON.parse(localStorage.getItem(SIDE_KEY) || '{}')) } catch (e) { /* ignore */ }
-  const saveSide = () => { try { localStorage.setItem(SIDE_KEY, JSON.stringify(sideState)) } catch (e) { /* ignore */ } }
-  function applySide() {
-    const box = $('.uc-side')
-    box.classList.toggle('collapsed', !sideState.open)
-    box.classList.toggle('pinned', sideState.open && sideState.pinned)
-    $('.uc-main').classList.toggle('side-closed', !sideState.open)
-    $('.uc-filter-toggle').setAttribute('aria-expanded', String(sideState.open))
-    $('.uc-pin').setAttribute('aria-pressed', String(sideState.pinned))
   }
   let detailMode = props.detail_mode || 'inline'
   let cfg = props // 最新のウィジェット設定
@@ -298,33 +285,35 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const order = AXES.find((a) => a.key === key).order
     return [...counts.keys()].sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b) : counts.get(b) - counts.get(a) || a.localeCompare(b, 'ja')))
   }
-  function chipGroup(key, label) {
+  const AXIS_LABEL = { purpose: '目的カテゴリ', product: 'プロダクト', feature: '機能' }
+  // 絞り込み条件(左): アコーディオン。セクション内に検索ボックス・チェックボックス・「表示する項目を増やす」
+  function facetListHtml(key) {
     const counts = facet(key)
-    const values = sortedValues(counts, key)
+    const q = (state.facetQ[key] || '').trim().toLowerCase()
+    let values = sortedValues(counts, key)
+    if (q) values = values.filter((v) => v.toLowerCase().includes(q))
     const open = state.expanded.has(key)
-    const shown = open ? values : values.filter((v, i) => i < COLLAPSED_COUNT || state.sel[key].has(v))
-    return (
-      `<span class="uc-lab">${esc(label)}</span><div class="uc-chips">` +
-      shown.map((v) => `<button type="button" class="uc-chip${counts.get(v) ? '' : ' zero'}" aria-pressed="${state.sel[key].has(v)}" data-axis="${key}" data-v="${esc(v)}">${esc(v)} <span class="n">${counts.get(v)}</span></button>`).join('') +
-      (values.length > COLLAPSED_COUNT ? `<button type="button" class="uc-chip uc-more" data-more="${key}">${open ? '閉じる' : `+ もっと見る (${values.length - shown.length})`}</button>` : '') +
-      '</div>'
-    )
+    const shown = q || open ? values : values.filter((v, i) => i < COLLAPSED_COUNT || state.sel[key].has(v))
+    const items = shown.map((v) => {
+      const on = state.sel[key].has(v)
+      return `<label class="uc-check${counts.get(v) ? '' : ' zero'}${on ? ' on' : ''}"><input type="checkbox" data-axis="${key}" data-v="${esc(v)}"${on ? ' checked' : ''}><span>${esc(v)}</span><span class="n">${counts.get(v)}</span></label>`
+    }).join('')
+    const more = !q && values.length > COLLAPSED_COUNT ? `<button type="button" class="uc-showmore" data-more="${key}">${open ? '表示する項目を減らす ▲' : '表示する項目を増やす ▼'}</button>` : ''
+    return `<div class="uc-checks">${items || '<p class="uc-nohit">該当する項目がありません</p>'}</div>${more}`
+  }
+  function accSection(key) {
+    const open = state.accOpen.has(key)
+    const n = state.sel[key].size
+    return `<button type="button" class="uc-acc-h" data-acc="${key}" aria-expanded="${open}"><span>${AXIS_LABEL[key]}${n ? `<span class="n">(${n})</span>` : ''}</span></button>` +
+      (open ? `<div class="uc-acc-b"><input type="search" data-facetq="${key}" placeholder="検索" value="${esc(state.facetQ[key])}" aria-label="${AXIS_LABEL[key]}を検索"><div data-list="${key}">${facetListHtml(key)}</div></div>` : '')
   }
   function renderFilters() {
-    // 左: プロダクト・機能(チップ)。上部ヘッダー: 目的カテゴリ(タブ)
-    $('.uc-f-product').innerHTML = chipGroup('product', 'プロダクト')
-    $('.uc-f-feature').innerHTML = chipGroup('feature', '機能')
-    const counts = facet('purpose')
-    const values = sortedValues(counts, 'purpose')
-    const total = cases.filter((c) => matches(c, 'purpose')).length
-    $('.uc-tabs').innerHTML =
-      `<button type="button" class="uc-tab" aria-pressed="${!state.sel.purpose.size}" data-purpose=""><span class="uc-ico all">ALL</span>すべて <span class="n">${total}</span></button>` +
-      values.map((v) => `<button type="button" class="uc-tab" aria-pressed="${state.sel.purpose.has(v)}" data-purpose="${esc(v)}">${esc(v)} <span class="n">${counts.get(v)}</span></button>`).join('')
+    ;['purpose', 'product', 'feature'].forEach((key) => { $('.uc-f-' + key).innerHTML = accSection(key) })
   }
   function renderStatus(total) {
     const chips = []
-    ;['product', 'feature'].forEach((key) => state.sel[key].forEach((v) => chips.push(`<button type="button" class="uc-chip" aria-pressed="true" data-axis="${key}" data-v="${esc(v)}">${esc(v)} ✕</button>`)))
-    const any = chips.length || state.q || state.sel.purpose.size
+    ;['purpose', 'product', 'feature'].forEach((key) => state.sel[key].forEach((v) => chips.push(`<button type="button" class="uc-chip" aria-pressed="true" data-axis="${key}" data-v="${esc(v)}">${esc(v)} ✕</button>`)))
+    const any = chips.length || state.q
     $('.uc-status').innerHTML = `<span class="count"><b>${total}</b> 件の事例</span>` + chips.join('') + (any ? '<button type="button" class="uc-clear" data-clear>すべて解除</button>' : '')
   }
   // 任意の画像: c.image(URL)があればサムネイルに表示。なければブランドのグラデーション+成果の数値。読み込めない場合も後者に戻す。
@@ -660,7 +649,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     const t = e.target.closest('button, a')
     if (!t) return
     const d = t.dataset
-    if (d.purpose !== undefined) { state.sel.purpose = d.purpose ? new Set([d.purpose]) : new Set(); state.page = 1; writeHash(); render() }
+    if (d.acc) { state.accOpen.has(d.acc) ? state.accOpen.delete(d.acc) : state.accOpen.add(d.acc); renderFilters() }
     else if (d.next !== undefined) {
       collect()
       if (!form.purpose.size) showErr('目的カテゴリを1つ以上選んでください。')
@@ -685,14 +674,13 @@ export function mount({ $, props, cases, syncHash, submit }) {
     else if (d.edit !== undefined) { step = 'input'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (d.send !== undefined) send()
     else if (d.again !== undefined) { form = emptyForm(); step = 'purpose'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
-    else if (t.classList.contains('uc-filter-toggle')) { sideState.open = !sideState.open; applySide(); saveSide() }
-    else if (t.classList.contains('uc-pin')) { sideState.pinned = !sideState.pinned; applySide(); saveSide() }
     else if (t.classList.contains('uc-find')) { e.preventDefault(); $('#uc-main')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
     else if (t.classList.contains('uc-post') && submit.mode !== 'link') { e.preventDefault(); go('submit') }
     else if (t.tagName === 'A' && t.getAttribute('href')?.startsWith('#uc-s')) { e.preventDefault(); $(t.getAttribute('href'))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
   })
   root.addEventListener('change', async (e) => {
     const t = e.target
+    if (t.matches?.('input[data-axis]')) { const set = state.sel[t.dataset.axis]; t.checked ? set.add(t.dataset.v) : set.delete(t.dataset.v); state.page = 1; writeHash(); render(); return }
     if (!t.matches?.('[data-file]')) return
     const f = t.files?.[0]
     if (!f) return
@@ -701,6 +689,14 @@ export function mount({ $, props, cases, syncHash, submit }) {
     if (f.size > 200 * 1024) { showErr('HTMLは200KB以下にしてください。'); t.value = ''; return }
     form.aiHtml = await f.text(); form.aiHtmlName = f.name
     renderSubmit()
+  })
+  root.addEventListener('input', (e) => {
+    const t = e.target
+    if (!t.matches?.('[data-facetq]')) return
+    const key = t.dataset.facetq
+    state.facetQ[key] = t.value
+    const list = $(`[data-list="${key}"]`)
+    if (list) list.innerHTML = facetListHtml(key)
   })
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHtml() })
   root.addEventListener('mousedown', (e) => { if (e.target.classList?.contains('uc-modal')) closeHtml() })
@@ -713,7 +709,6 @@ export function mount({ $, props, cases, syncHash, submit }) {
   if (syncHash) window.addEventListener('hashchange', onHash)
 
   applyProps(props)
-  applySide()
   readHash()
   render()
 

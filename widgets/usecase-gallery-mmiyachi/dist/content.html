@@ -47,17 +47,29 @@
   .uc-chip.zero:not([aria-pressed="true"]) { opacity: .4; }
   .uc-more { border-style: dashed; color: var(--muted); }
   .uc-side-body { display: flex; flex-direction: column; gap: 28px; }
-  /* 左の絞り込み: 開閉・ピン留め(固定) */
   .uc-side-bar { display: flex; gap: 8px; flex-wrap: wrap; }
-  .uc-side.collapsed .uc-side-body, .uc-side.collapsed .uc-pin { display: none; }
-  .uc-main.side-closed { grid-template-columns: auto minmax(0, 1fr); gap: 24px; }
-  .uc-side.pinned { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
-  .uc-pin[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #fff; }
 
-  /* 上部ヘッダー: 目的カテゴリのタブ + キーワード検索 */
-  .uc-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 8px; }
-  .uc-head .uc-tabs { flex: 1 1 560px; margin-bottom: 0; }
-  .uc-qwrap { flex: 0 1 280px; min-width: 220px; margin-left: auto; }
+  /* 上部: キーワード検索 */
+  .uc-head { display: flex; margin-top: 8px; }
+  .uc-qwrap { flex: 0 1 420px; min-width: 220px; }
+  /* 左の絞り込み条件(アコーディオン: 目的カテゴリ / プロダクト / 機能) */
+  .uc-side-bar { align-items: center; }
+  .uc-side-title { flex: 1 1 100%; margin: 0 0 4px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--deep-700); }
+  .uc-acc { border-bottom: 1px solid var(--line); }
+  .uc-acc-h { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; padding: 18px 0; font-size: 1.0625rem; font-weight: 700; color: var(--deep-700); text-align: left; }
+  .uc-acc-h .n { margin-left: 8px; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .uc-acc-h::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 4px 3px 12px; border-right: 2.5px solid var(--deep-700); border-bottom: 2.5px solid var(--deep-700); transform: rotate(45deg); transition: transform .15s; }
+  .uc-acc-h[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -3px; }
+  .uc-acc-b { padding: 0 0 20px; display: flex; flex-direction: column; gap: 14px; }
+  .uc-acc-b input[type="search"] { width: 100%; font: inherit; font-size: .9375rem; color: var(--deep); background: #fff; border: 1px solid var(--muted); border-radius: 999px; padding: 11px 18px; }
+  .uc-checks { display: flex; flex-direction: column; gap: 4px; }
+  .uc-check { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: .9375rem; cursor: pointer; line-height: 1.4; }
+  .uc-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--eb); }
+  .uc-check .n { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .uc-check.zero:not(.on) { opacity: .45; }
+  .uc-showmore { align-self: flex-start; background: none; border: 0; padding: 4px 0; font-size: .8125rem; font-weight: 700; color: var(--eb); }
+  .uc-showmore:hover { text-decoration: underline; }
+  .uc-nohit { margin: 0; font-size: .8125rem; color: var(--muted); }
   .uc-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(13,37,56,.05); }
   .uc-tab { display: inline-flex; align-items: center; gap: 10px; background: transparent; border: none; border-radius: 14px; padding: 10px 16px; font-size: .875rem; font-weight: 600; letter-spacing: -0.02em; border-bottom: 2px solid transparent; }
   .uc-tab:hover { background: var(--eb-50); }
@@ -243,8 +255,7 @@
   .uc-like-err { display: block; margin-top: 6px; color: var(--deep); background: #FDDFDC; border-radius: 12px; padding: 6px 12px; font-size: .75rem; }
 
   @media (max-width: 960px) {
-    .uc-main, .uc-main.side-closed { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .uc-side.pinned { position: static; max-height: none; overflow: visible; }
+    .uc-main { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .uc-qwrap { flex-basis: 100%; margin-left: 0; }
     .uc-d-layout { grid-template-columns: 1fr; gap: 24px; }
     .uc-aside { position: static; }
@@ -279,18 +290,17 @@
         <span>目的カテゴリのタブとキーワードで探し、左のプロダクト・機能で絞り込み、そのまま自社に取り入れられる構成と手順を確認しましょう。</span>
       </div>
       <div class="uc-head">
-        <div class="uc-tabs" role="group" aria-label="目的カテゴリ"></div>
         <div class="uc-qwrap"><label class="uc-sr" for="uc-q">キーワード検索</label><input id="uc-q" class="uc-q" type="search" placeholder="キーワードで事例を検索..."></div>
       </div>
       <div class="uc-main" id="uc-main">
-        <aside class="uc-side">
+        <aside class="uc-side" aria-label="絞り込み条件">
           <div class="uc-side-bar">
-            <button class="uc-chip uc-filter-toggle" type="button" aria-expanded="true">絞り込み</button>
-            <button class="uc-chip uc-pin" type="button" aria-pressed="false" title="スクロールしても絞り込みを表示したままにする">📌 固定</button>
+            <h3 class="uc-side-title">絞り込み条件</h3>
           </div>
           <div class="uc-side-body">
-            <div class="uc-field uc-f-product"></div>
-            <div class="uc-field uc-f-feature"></div>
+            <div class="uc-acc uc-f-purpose"></div>
+            <div class="uc-acc uc-f-product"></div>
+            <div class="uc-acc uc-f-feature"></div>
           </div>
         </aside>
         <div>
