@@ -17,6 +17,10 @@ const titleHtml = (t) => esc(t).replace(/\*(.+?)\*/g, '<strong>$1</strong>')
 const paras = (t) => String(t || '').split(/\n{1,}/).map((x) => x.trim()).filter(Boolean)
 const unesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 const HTML_MARK = '<!--hk-html-->'
+// 投稿者のプロフィール画像URL(https のみ許可)。記事本文に <img> として埋め込み、読み込み時に取り出す
+const safeAvatar = (u) => { const t = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(t) ? t : '' }
+const avatarImg = (u, name) => (safeAvatar(u) ? `<p><img src="${esc(safeAvatar(u))}" alt="${esc(name || '')}"></p>` : '')
+const imgSrc = (html) => { const m = /<img[^>]*\ssrc="([^"]+)"/i.exec(String(html || '')); return m ? safeAvatar(unesc(m[1])) : '' }
 // プロンプト欄が空のとき、記事のプロンプト欄に表示する案内
 const NO_PROMPT = '完成系イメージを見て、やりたいと思ったら「いいね！」を押してください！いいねの賛同数が多ければプロンプトを作ります。'
 /** 記事本文(HTML)から AI 事例のプロンプト/SKILL と添付HTMLを取り出す。<pre><code> の先頭が HTML_MARK ならHTML添付、それ以外の最初の <pre> が本文。 */
@@ -61,7 +65,7 @@ export function parseInterviewBody(html) {
   const li = (label) => { const m = new RegExp('<li[^>]*>\\s*' + label + ':\\s*([^<]*)</li>').exec(h); return m ? unesc(m[1]).trim() : '' }
   const out = { company: li('企業名'), industry: li('業種'), size: li('従業員規模'), kpis: [] }
   const a = /<h2[^>]*>ご担当者<\/h2>\s*<p[^>]*>\s*<strong>([^<]*)<\/strong>(?:\(([^)<]*)\))?\s*<\/p>([\s\S]*?)(?=<h2|$)/.exec(h)
-  if (a) out.author = { name: unesc(a[1]).trim(), role: unesc(a[2] || '').trim(), bio: textOf(a[3]), avatar: '' }
+  if (a) out.author = { name: unesc(a[1]).trim(), role: unesc(a[2] || '').trim(), bio: textOf(a[3]), avatar: imgSrc(a[0]) }
   const k = /<h2[^>]*>成果ハイライト<\/h2>\s*<ul[^>]*>([\s\S]*?)<\/ul>/.exec(h)
   if (k) out.kpis = [...k[1].matchAll(/<li[^>]*>\s*<strong>([^<]*)<\/strong>\s*([^<]*)<\/li>/g)].map((m) => [unesc(m[1]).trim(), unesc(m[2]).trim()])
   const sm = /<h2[^>]*>事例の概要<\/h2>\s*<p[^>]*>([\s\S]*?)<\/p>/.exec(h)
@@ -70,7 +74,7 @@ export function parseInterviewBody(html) {
 }
 /** AI活用の記事本文を <h2> ごとに分けて、概要・目的・課題・利用時のコツを取り出す。 */
 export function parseAiSections(html) {
-  const out = { summary: '', goal: '', challenge: '', tips: '', company: '', department: '', authorName: '', authorBio: '', hasInfo: false }
+  const out = { summary: '', goal: '', challenge: '', tips: '', company: '', department: '', authorName: '', authorBio: '', authorAvatar: '', hasInfo: false }
   const parts = String(html || '').split(/<h2[^>]*>/i).slice(1)
   parts.forEach((part) => {
     const m = /^([^<]*)<\/h2>([\s\S]*)$/i.exec(part)
@@ -82,6 +86,7 @@ export function parseAiSections(html) {
       const li = (label) => { const r = new RegExp('<li[^>]*>\\s*' + label + ':\\s*([^<]*)</li>').exec(m[2]); return r ? unesc(r[1]).trim() : '' }
       out.hasInfo = true
       out.company = li('企業名'); out.department = li('部署名'); out.authorName = li('執筆者名')
+      out.authorAvatar = imgSrc(m[2])
       out.authorBio = textOf(m[2].replace(/<ul[\s\S]*?<\/ul>/i, ''))
     } else if (/^概要/.test(title)) out.summary = text
     else if (/^目的/.test(title)) out.goal = text
@@ -107,7 +112,7 @@ export function articleToCase(it) {
     date: String(it.createdAt || it.publishedAt || it.firstPost?.creationDate || '').slice(0, 10),
     ...tagsToAxes(names), kpis: iv.kpis || [], image: it.featuredImage || '',
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
-    author: iv.author || (aiSec.hasInfo ? { name: aiSec.authorName || ANON, role: aiSec.department, bio: aiSec.authorBio, avatar: it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
+    author: iv.author || (aiSec.hasInfo ? { name: aiSec.authorName || ANON, role: aiSec.department, bio: aiSec.authorBio, avatar: aiSec.authorAvatar || it.authorAvatar || it.author?.avatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
     challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { contact: ia.contact, profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
   }
 }
@@ -165,7 +170,7 @@ export function formToCase(f) {
     feature: ai ? [f.aiKind, f.aiTool, ...tags.slice(0, 3)].filter(Boolean) : tags,
     kpis: ai ? [] : f.kpis.filter((k) => k[0].trim() && k[1].trim()).map((k) => [k[0].trim(), k[1].trim()]),
     challenge: ai ? f.aiChallenge.trim() : '', solution: '', result: '', goal: ai ? f.aiGoal.trim() : '', tips: ai ? f.aiTips.trim() : '', image: f.image.trim(),
-    author: ai ? { name: f.authorName.trim() || ANON, role: f.department.trim(), bio: f.authorBio.trim(), avatar: '' } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
+    author: ai ? { name: f.authorName.trim() || ANON, role: f.department.trim(), bio: f.authorBio.trim(), avatar: '', anonymous: !f.authorName.trim() } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
     ai: ai ? { kind: f.aiKind, tool: f.aiTool, body: f.aiBody.trim(), html: f.aiHtml } : null,
   }
 }
@@ -182,13 +187,13 @@ export function buildArticle(c) {
       (c.ai.html ? `<h2>完成系イメージ(HTML)</h2><pre><code>${esc(c.ai.html)}</code></pre>` : '') +
       sec('課題', c.challenge) + sec('利用時のコツ(Tips)', c.tips) +
       // 執筆者情報(記事の右の「執筆者」欄に表示。読み込み時は parseAiSections が取り出す)
-      `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company || ANON)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || ANON)}</li></ul>${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
+      `<h2>執筆者情報</h2><ul><li>企業名: ${esc(c.company || ANON)}</li><li>部署名: ${esc(c.department || '')}</li><li>執筆者名: ${esc(c.author?.name || ANON)}</li></ul>${avatarImg(c.author?.avatar, c.author?.name)}${paras(c.author?.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`
   } else {
     const section = (h, t) => (t ? `<h2>${esc(h)}</h2>${paras(t).map((p) => `<p>${esc(p)}</p>`).join('')}` : '')
     content = [
       section('事例の概要', c.summary),
       `<h2>お客様情報</h2><ul><li>企業名: ${esc(c.company)}</li>${c.industry ? `<li>業種: ${esc(c.industry)}</li>` : ''}${c.size ? `<li>従業員規模: ${esc(c.size)}</li>` : ''}</ul>`,
-      `<h2>ご担当者</h2><p><strong>${esc(c.author.name)}</strong>${c.author.role ? `(${esc(c.author.role)})` : ''}</p>${paras(c.author.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`,
+      `<h2>ご担当者</h2><p><strong>${esc(c.author.name)}</strong>${c.author.role ? `(${esc(c.author.role)})` : ''}</p>${avatarImg(c.author.avatar, c.author.name)}${paras(c.author.bio).map((p) => `<p>${esc(p)}</p>`).join('')}`,
       c.kpis.length ? `<h2>成果ハイライト</h2><ul>${c.kpis.map((k) => `<li><strong>${esc(k[0])}</strong> ${esc(k[1])}</li>`).join('')}</ul>` : '',
       '<h2>インタビュー</h2><p>【編集用】ここにインタビュー本文を、管理画面から追記してください。</p>',
     ].join('')
@@ -629,12 +634,20 @@ export function mount({ $, props, cases, syncHash, submit }) {
     submit.sending = true
     renderSubmit() // ボタンを「送信中…」にする
     try {
-      const article = buildArticle(formToCase(form))
+      const caseData = formToCase(form)
+      let article = buildArticle(caseData)
       if (submit.mode === 'connector') {
         // ログイン必須。authorId はコネクタ側で cc_moderator_id に固定している(ブラウザからは指定できない)。
         // ログイン状態の確認は補助的なもの。確認自体が失敗しても(/users/me が 500 を返す場合など)コネクタ側の判定に任せて続行する。
         const me = await withTimeout(web.Context.User(), 8000).catch((e) => { console.warn('usecase-gallery: user lookup failed, continuing', e); return null })
         if (me && me.userId === null) throw new Error('投稿にはログインが必要です。ログインしてからもう一度お試しください。')
+        // 記事の作成者(authorId)は管理者に固定されるため、実際の投稿者のプロフィール画像は記事本文の「執筆者情報」に埋め込む。
+        // 氏名を空欄(匿名希望)にした場合は、匿名を守るため画像も入れない。フォームに画像URLが入力されていれば、それを優先する。
+        const myAvatar = safeAvatar(me && me.avatar)
+        if (myAvatar && !caseData.author.anonymous && !safeAvatar(caseData.author.avatar)) {
+          caseData.author.avatar = myAvatar
+          article = buildArticle(caseData)
+        }
         const categoryId = Number(cfg.category_id)
         if (!categoryId) throw new Error('Category ID が未設定です(ウィジェットの設定で入力してください)')
         await withTimeout(connectors.execute({ permalink: submit.permalink, method: 'POST', payload: { ...article, categoryId } }), 30000)
