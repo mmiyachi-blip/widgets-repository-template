@@ -17,11 +17,6 @@
           "key": "authorId",
           "value": "{{ get_variable('cc_moderator_id') }}",
           "overridable": false
-        },
-        {
-          "key": "moderatorId",
-          "value": "{{ get_variable('cc_moderator_id') }}",
-          "overridable": false
         }
       ],
       "authentication": {
@@ -34,7 +29,7 @@
         }
       },
       "request_body": "{% set p = body_text | from_json %}{\"title\": {{ p.title | tojson }}, \"content\": {{ p.content | tojson }}, \"categoryId\": {{ (p.categoryId or 0) | int }}, \"tags\": {{ p.tags | tojson }}{% if p.featuredImage %}, \"featuredImage\": {{ p.featuredImage | tojson }}, \"featuredImageAltText\": {{ p.featuredImageAltText | tojson }}{% endif %}}",
-      "response_body": "{% if response.status_code == 201 %}{\"ok\": true}{% else %}{\"ok\": false, \"status\": {{ response.status_code }}}{% endif %}",
+      "response_body": "{% if response.status_code == 201 %}{\"ok\": true}{% else %}{\"ok\": false, \"status\": {{ response.status_code }}, \"detail\": {{ (response.body or \"\") | tojson }}}{% endif %}",
       "response_content_type": "application/json"
     },
     {

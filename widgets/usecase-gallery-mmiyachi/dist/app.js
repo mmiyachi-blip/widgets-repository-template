@@ -650,7 +650,9 @@ export function mount({ $, props, cases, syncHash, submit }) {
         }
         const categoryId = Number(cfg.category_id)
         if (!categoryId) throw new Error('Category ID が未設定です(ウィジェットの設定で入力してください)')
-        await withTimeout(connectors.execute({ permalink: submit.permalink, method: 'POST', payload: { ...article, categoryId } }), 30000)
+        const res = await withTimeout(connectors.execute({ permalink: submit.permalink, method: 'POST', payload: { ...article, categoryId } }), 30000)
+        // コネクタは失敗時に { ok:false, status, detail } を返す(detail は API が返した理由)。エラー扱いにして理由を画面に出す
+        if (res && res.ok === false) { const err = new Error('HTTP ' + (res.status || '')); err.body = res.detail; throw err }
       } else {
         const c = { ...formToCase(form), id: 'draft-' + Date.now(), draft: true }
         cases.unshift(c); byId.set(c.id, c)
