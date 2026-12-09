@@ -631,7 +631,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     try {
       const article = buildArticle(formToCase(form))
       if (submit.mode === 'connector') {
-        // ログイン必須。authorId はコネクタ側で {{ user.id }} をサーバー側で付与する(ブラウザからは指定できない)。
+        // ログイン必須。authorId はコネクタ側で cc_moderator_id に固定している(ブラウザからは指定できない)。
         // ログイン状態の確認は補助的なもの。確認自体が失敗しても(/users/me が 500 を返す場合など)コネクタ側の判定に任せて続行する。
         const me = await withTimeout(web.Context.User(), 8000).catch((e) => { console.warn('usecase-gallery: user lookup failed, continuing', e); return null })
         if (me && me.userId === null) throw new Error('投稿にはログインが必要です。ログインしてからもう一度お試しください。')

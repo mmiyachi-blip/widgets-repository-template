@@ -15,7 +15,7 @@
       "query_parameters": [
         {
           "key": "authorId",
-          "value": "{{ user.id }}",
+          "value": "{{ get_variable('cc_moderator_id') }}",
           "overridable": false
         },
         {
