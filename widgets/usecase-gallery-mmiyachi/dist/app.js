@@ -664,9 +664,12 @@ export function mount({ $, props, cases, syncHash, submit }) {
       // エラーは状態に保持し、再描画しても消えないようにする(詳細はブラウザのコンソールにも出力)
       const detail = [e?.code, e?.status, e?.message].filter(Boolean).join(' / ')
       // API が返した理由(本文)も出す。形が分からないので、よくある場所を順に見る
-      const raw = e?.body ?? e?.data ?? e?.response?.data ?? e?.response?.body ?? e?.details ?? e?.errors
+      // コネクタ自体のエラー(テンプレートのレンダリング失敗・認証失敗など)は e.detail / e.params / e.reason / e.failureScope に入る
+      const raw = e?.detail ?? e?.reason ?? e?.body ?? e?.data ?? e?.response?.data ?? e?.response?.body ?? e?.details ?? e?.errors
+      const extra = [e?.params && JSON.stringify(e.params), e?.failureScope, e?.requestId].filter(Boolean).join(' / ')
       let why = ''
       try { why = raw == null ? '' : (typeof raw === 'string' ? raw : JSON.stringify(raw)) } catch (_) { /* ignore */ }
+      if (extra) why = (why ? why + ' / ' : '') + extra
       if (why) console.warn('usecase-gallery: submit error body', why)
       submitError = '投稿に失敗しました。' + (detail ? `(${detail})` : '時間をおいて再度お試しください。') + (why ? ` 詳細: ${why.slice(0, 300)}` : '')
     } finally {
