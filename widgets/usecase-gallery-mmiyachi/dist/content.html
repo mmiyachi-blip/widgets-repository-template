@@ -74,6 +74,8 @@
   .uc-opt input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--eb); }
   .uc-opt .n { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .uc-opt.zero:not(.on) { opacity: .45; }
+  .uc-optgroup { margin: 10px 0 2px; font-size: .6875rem; font-weight: 600; letter-spacing: 2px; color: var(--muted); } .uc-checks > .uc-optgroup:first-child { margin-top: 2px; }
+  .uc-fgroup { margin: 0 0 10px; } .uc-fgroup-l { display: block; margin: 0 0 6px; font-size: .6875rem; font-weight: 600; letter-spacing: 2px; color: var(--muted); }
   .uc-showmore { align-self: flex-start; background: none; border: 0; padding: 4px 0; font-size: .8125rem; font-weight: 700; color: var(--eb); }
   .uc-showmore:hover { text-decoration: underline; }
   .uc-nohit { margin: 0; font-size: .8125rem; color: var(--muted); }
@@ -197,10 +199,9 @@
   .uc-check { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background: var(--eb); color: #fff; font-size: 2rem; align-items: center; justify-content: center; margin-bottom: 16px; }
   .uc-done h3 { margin: 0 0 12px; font-size: 1.5rem; }
   .uc-done p { color: var(--muted); line-height: 1.8; margin: 0 0 24px; }
-  .uc-json { margin: 16px 0 72px; } .uc-json summary { cursor: pointer; font-weight: 600; font-size: .875rem; }
-  .uc-json pre { background: var(--deep); color: #fff; border-radius: 16px; padding: 20px; overflow: auto; font-size: .75rem; line-height: 1.6; max-height: 360px; white-space: pre-wrap; word-break: break-all; }
   /* author */
-  .uc-author-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+  .uc-author-head { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+  .uc-author-head .uc-avatar { width: 96px; height: 96px; font-size: 2rem; }
   .uc-author-head b { display: block; font-size: .9375rem; } .uc-author-head small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.5; }
   .uc-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--eb); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; font-size: 1.125rem; }
   .uc-avatar img { width: 100%; height: 100%; object-fit: cover; }

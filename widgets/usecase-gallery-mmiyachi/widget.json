@@ -41,37 +41,6 @@
         }
       },
       {
-        "name": "post_url",
-        "type": "text",
-        "label": "Post button URL",
-        "description": "「事例を投稿する」ボタンのリンク先。投稿方法が link のときだけ使います。",
-        "defaultValue": "/",
-        "rules": {
-          "maxLength": 300
-        }
-      },
-      {
-        "name": "submit_mode",
-        "type": "select",
-        "label": "Submit mode",
-        "description": "preview: 投稿フォームの動作確認のみ(登録しない) / connector: コネクタ経由でCCの記事(下書き)を作成 / link: 投稿ボタンを post_url へのリンクにする",
-        "options": [
-          {
-            "label": "preview",
-            "value": "preview"
-          },
-          {
-            "label": "connector",
-            "value": "connector"
-          },
-          {
-            "label": "link",
-            "value": "link"
-          }
-        ],
-        "defaultValue": "preview"
-      },
-      {
         "name": "submit_connector",
         "type": "text",
         "label": "Submit connector permalink",
@@ -85,7 +54,7 @@
         "name": "detail_mode",
         "type": "select",
         "label": "Detail mode",
-        "description": "inline: 事例の詳細をウィジェット内で幅広に表示 / article: カードを押すと記事ページへ移動(記事ごとの閲覧数など標準の分析が使える。記事のURLが取得できるデータのみ。sample では inline と同じ動作)",
+        "description": "inline: 事例の詳細をウィジェット内で幅広に表示 / article: カードを押すと記事ページへ移動(記事ごとの閲覧数など標準の分析が使える)",
         "options": [
           {
             "label": "inline",
@@ -99,36 +68,17 @@
         "defaultValue": "inline"
       },
       {
-        "name": "data_source",
-        "type": "text",
-        "label": "Data source",
-        "description": "sample: 同梱のサンプル事例 / connector: コネクタでカテゴリの記事一覧を取得(タグ・本文・作成者あり。推奨) / sdk: Web SDK の記事検索(タグ・本文は取得できない)",
-        "defaultValue": "sample",
-        "rules": {
-          "maxLength": 10
-        }
-      },
-      {
-        "name": "sdk_query",
-        "type": "text",
-        "label": "SDK search query",
-        "description": "data_source が sdk のとき、記事検索に使うキーワード。",
-        "defaultValue": "事例",
-        "rules": {
-          "maxLength": 60
-        }
-      },
-      {
         "name": "category_id",
         "type": "number",
         "label": "Category ID",
-        "description": "事例記事を置くカテゴリのID(カテゴリページのURL末尾の数字)。data_source が connector / sdk のとき、一覧の取得と、投稿時の記事の登録先に使います。"
+        "description": "事例記事を置くカテゴリのID(カテゴリページのURL末尾の数字)。一覧の取得と、投稿時の記事の登録先に使います。",
+        "defaultValue": 478
       },
       {
         "name": "list_connector",
         "type": "text",
         "label": "List connector permalink",
-        "description": "data_source が connector のとき、記事一覧を取得するコネクタの permalink。",
+        "description": "記事一覧を取得するコネクタの permalink。",
         "defaultValue": "usecase-articles-list-mmiyachi",
         "rules": {
           "maxLength": 80
@@ -156,16 +106,13 @@
   "defaultConfig": {
     "title": "Gainsight *ユースケース事例集*",
     "description": "Gainsight製品を使うお客様の「やりたいこと」と「どう実現したか」を、目的・プロダクト・機能から探せます。",
-    "data_source": "sample",
-    "sdk_query": "事例",
     "post_label": "事例投稿リクエスト",
-    "post_url": "/",
-    "submit_mode": "preview",
     "submit_connector": "usecase-submit-mmiyachi",
     "detail_mode": "inline",
     "debug": false,
     "list_connector": "usecase-articles-list-mmiyachi",
-    "interview_form_url": "https://forms.gle/KTtor1fdaW1ppjxU8"
+    "interview_form_url": "https://forms.gle/KTtor1fdaW1ppjxU8",
+    "category_id": 478
   },
-  "version": "1.2.17"
+  "version": "1.3.0"
 }

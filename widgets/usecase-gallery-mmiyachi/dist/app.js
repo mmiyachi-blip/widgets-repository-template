@@ -1,6 +1,6 @@
 import { web, connectors } from '@gainsight-hub/sdk'
-import { AXES, CASES, AUTHORS, INDUSTRIES, SIZES, AI_TOOLS, AI_KINDS } from './cases.js'
-import { INTERVIEW_TAG, parseInterviewArticle, sanitizeHtml } from './article-format.js'
+import { AXES, AI_TOOLS, AI_KINDS } from './cases.js'
+import { INTERVIEW_TAG, parseInterviewArticle, sanitizeHtml, FEATURE_GROUPS, FEATURE_GROUP_OF, canonicalFeature } from './article-format.js'
 
 const PAGE_SIZE = 9
 const COLLAPSED_COUNT = 5
@@ -8,6 +8,7 @@ const KEYS = { purpose: 'p', product: 'pr', feature: 'f' }
 const DEFAULT_INTERVIEW_FORM_URL = 'https://forms.gle/KTtor1fdaW1ppjxU8'
 const ANON = '匿名希望' // AI事例で、企業名・執筆者名が空欄のときの表示
 const NEW_DAYS = 60
+const MAX_FEATURES = 3 // 投稿時に選べる機能タグの上限
 const isNew = (c) => c.date && Date.now() - new Date(c.date).getTime() < NEW_DAYS * 864e5
 const tagCls = (v) => (v === 'AI活用' ? 'uc-tag ai' : 'uc-tag p')
 const esc = (s) =>
@@ -42,12 +43,12 @@ export function parseAiBody(content) {
 }
 const initials = (n) => String(n || '?').replace(/\s/g, '').slice(0, 1)
 
-/** 事例データの取得。sample は同梱データ、sdk は Web SDK の記事検索(category_id でカテゴリを限定)。 */
 const knownValues = (key) => AXES.find((a) => a.key === key).order || []
 function tagsToAxes(tags) {
   const names = (tags || []).map((t) => (typeof t === 'string' ? t : t?.name || t?.label || '')).filter(Boolean)
   const pick = (key) => names.filter((n) => knownValues(key).includes(n))
-  return { purpose: pick('purpose'), product: pick('product'), feature: names.filter((n) => n !== INTERVIEW_TAG && !knownValues('purpose').includes(n) && !knownValues('product').includes(n)) }
+  // 機能は、cases.js の固定リスト(FEATURE_GROUPS)にあるタグだけ。表記ゆれ(大文字小文字・全角半角)は正式名に直す
+  return { purpose: pick('purpose'), product: pick('product'), feature: [...new Set(names.map(canonicalFeature).filter(Boolean))] }
 }
 function aiFromContent(r) {
   const p = parseAiBody(r.firstPost?.content || r.content || '')
@@ -114,7 +115,7 @@ export function articleToCase(it) {
     url: it.topic_permalink || it.url || it.permalink || it.link || '',
     // 「執筆者情報」がある記事は、本文に埋め込んだ画像だけを使う(匿名のとき、固定の作成者(管理者)の画像を出さないため)
     author: iv.author || (aiSec.hasInfo ? { name: aiSec.authorName || ANON, role: aiSec.department, bio: aiSec.authorBio, avatar: aiSec.authorAvatar || '' } : null) || (authorName ? { name: authorName, role: '', bio: '', avatar: it.authorAvatar || it.author?.avatar || '' } : undefined),
-    challenge: aiSec.challenge || '', solution: '', result: '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { contact: ia.contact, profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
+    challenge: aiSec.challenge || '', goal: aiSec.goal || '', tips: aiSec.tips || '', rawText: ai.ai || iv.company ? '' : plain, interview: ia ? { contact: ia.contact, profile: ia.profile, comment: ia.comment, sections: ia.sections, blocks: ia.blocks } : undefined, ...ai,
   }
 }
 const findArray = (res) => {
@@ -124,53 +125,31 @@ const findArray = (res) => {
   return any || []
 }
 async function loadCases(props) {
-  if (props.data_source === 'connector') {
-    const list = []
-    try {
-      if (!Number(props.category_id)) throw new Error('Category ID が未設定です(ウィジェットの設定で、事例記事を置くカテゴリのIDを入力してください)')
-      const res = await connectors.execute({ permalink: props.list_connector || 'usecase-articles-list-mmiyachi', method: 'GET', pathParams: { category_id: Number(props.category_id) } })
-      const items = findArray(res)
-      if (props.debug) console.log('[usecase-gallery] raw connector result (first 2):', JSON.parse(JSON.stringify(items.slice(0, 2))), 'total:', items.length)
-      items.forEach((it) => list.push(articleToCase(it)))
-    } catch (e) {
-      console.error('usecase-gallery: connector list failed', e)
-      list.loadError = [e?.code, e?.status, e?.message].filter(Boolean).join(' / ')
-    }
-    return list
-  }
-  if (props.data_source !== 'sdk') return CASES
+  const list = []
   try {
-    const opts = { contentType: 'article', limit: 50, fetchMetadata: true }
-    if (Number(props.category_id)) opts.categoryIds = [Number(props.category_id)]
-    const res = await web.Content.search(props.sdk_query || '事例', opts)
-    const items = Array.isArray(res) ? res : res.results || res.items || []
-    // 実データの項目を確認するためのログ(設定 debug を有効にし、ブラウザのコンソールで確認する)
-    if (props.debug) console.log('[usecase-gallery] raw search result (first 2):', JSON.parse(JSON.stringify(items.slice(0, 2))), 'total:', items.length)
-    return items.map((r) => ({
-      id: String(r.id), topicId: String(r.id ?? ''), title: r.title, summary: r.excerpt || '', company: r.firstPost?.author?.name || '',
-      date: (r.firstPost?.creationDate || '').slice(0, 10),
-      ...tagsToAxes(r.tags || r.firstPost?.tags),
-      kpis: [],
-      ...aiFromContent(r),
-      image: r.featuredImage || r.firstPost?.featuredImage || r.image || '', // 記事のアイキャッチ(フィールド名は未検証)
-      url: r.url,
-    }))
+    if (!Number(props.category_id)) throw new Error('Category ID が未設定です(ウィジェットの設定で、事例記事を置くカテゴリのIDを入力してください)')
+    const res = await connectors.execute({ permalink: props.list_connector || 'usecase-articles-list-mmiyachi', method: 'GET', pathParams: { category_id: Number(props.category_id) } })
+    const items = findArray(res)
+    if (props.debug) console.log('[usecase-gallery] raw connector result (first 2):', JSON.parse(JSON.stringify(items.slice(0, 2))), 'total:', items.length)
+    items.forEach((it) => list.push(articleToCase(it)))
   } catch (e) {
-    console.error('usecase-gallery: SDK search failed, using sample data', e)
-    return CASES
+    console.error('usecase-gallery: connector list failed', e)
+    list.loadError = [e?.code, e?.status, e?.message].filter(Boolean).join(' / ')
   }
+  return list
 }
 
 /* ============ 投稿テンプレート: フォーム入力 → 事例 → CC記事(HTML)へ変換 ============ */
 export function formToCase(f) {
   const ai = f.purpose.has('AI活用')
-  const tags = f.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean)
+  const tags = [...f.feature]
   return {
     id: 'new', title: f.title.trim(), summary: f.summary.trim(), company: f.company.trim() || (ai ? ANON : ''), department: f.department.trim(), industry: ai ? '' : f.industry, size: ai ? '' : f.size,
     date: new Date().toISOString().slice(0, 10), purpose: [...f.purpose], product: [...f.product],
-    feature: ai ? [f.aiKind, f.aiTool, ...tags.slice(0, 3)].filter(Boolean) : tags,
+    feature: tags.slice(0, MAX_FEATURES), // 機能タグ(固定リストから選択)
+    extraTags: ai ? [f.aiKind, f.aiTool].filter(Boolean) : [], // 種別・対象ツール(一覧の機能には出さない。記事のタグには付ける)
     kpis: ai ? [] : f.kpis.filter((k) => k[0].trim() && k[1].trim()).map((k) => [k[0].trim(), k[1].trim()]),
-    challenge: ai ? f.aiChallenge.trim() : '', solution: '', result: '', goal: ai ? f.aiGoal.trim() : '', tips: ai ? f.aiTips.trim() : '', image: f.image.trim(),
+    challenge: ai ? f.aiChallenge.trim() : '', goal: ai ? f.aiGoal.trim() : '', tips: ai ? f.aiTips.trim() : '', image: f.image.trim(),
     author: ai ? { name: f.authorName.trim() || ANON, role: f.department.trim(), bio: f.authorBio.trim(), avatar: '', anonymous: !f.authorName.trim() } : { name: f.authorName.trim(), role: f.authorRole.trim(), bio: f.authorBio.trim(), avatar: f.authorAvatar.trim() },
     ai: ai ? { kind: f.aiKind, tool: f.aiTool, body: f.aiBody.trim(), html: f.aiHtml } : null,
   }
@@ -200,7 +179,7 @@ export function buildArticle(c) {
     ].join('')
   }
   return {
-    title: c.title, content, tags: [...c.purpose, ...c.product, ...c.feature],
+    title: c.title, content, tags: [...c.purpose, ...c.product, ...(c.extraTags || []), ...c.feature],
     ...(c.image ? { featuredImage: c.image, featuredImageAltText: c.title } : {}),
   }
 }
@@ -211,7 +190,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     q: '', page: 1, caseId: null, view: 'list', expanded: new Set(), accOpen: new Set(['purpose', 'product']), facetQ: { purpose: '', product: '', feature: '' },
   }
   const byId = new Map(cases.map((c) => [c.id, c]))
-  const authorOf = (c) => c.author || AUTHORS[c.id]
+  const authorOf = (c) => c.author
   let viewing = null
   // 「いいね!👍」ボタン。CC標準のいいねとして数える。押した状態は、取得できなければ端末内にも保存する。
   const LIKE_KEY = 'usecase-gallery:likes'
@@ -316,9 +295,14 @@ export function mount({ $, props, cases, syncHash, submit }) {
     if (q) values = values.filter((v) => v.toLowerCase().includes(q))
     const open = state.expanded.has(key)
     const shown = q || open ? values : values.filter((v, i) => i < COLLAPSED_COUNT || state.sel[key].has(v))
+    let lastGroup = ''
     const items = shown.map((v) => {
       const on = state.sel[key].has(v)
-      return `<label class="uc-opt${counts.get(v) ? '' : ' zero'}${on ? ' on' : ''}"><input type="checkbox" data-axis="${key}" data-v="${esc(v)}"${on ? ' checked' : ''}><span>${esc(v)}</span><span class="n">${counts.get(v)}</span></label>`
+      // 機能は、プロダクトごとの見出しを付ける
+      const g = key === 'feature' ? FEATURE_GROUP_OF[v] || '' : ''
+      const head = g && g !== lastGroup ? `<div class="uc-optgroup">${esc(g)}</div>` : ''
+      if (g) lastGroup = g
+      return `${head}<label class="uc-opt${counts.get(v) ? '' : ' zero'}${on ? ' on' : ''}"><input type="checkbox" data-axis="${key}" data-v="${esc(v)}"${on ? ' checked' : ''}><span>${esc(v)}</span><span class="n">${counts.get(v)}</span></label>`
     }).join('')
     const more = !q && values.length > COLLAPSED_COUNT ? `<button type="button" class="uc-showmore" data-more="${key}">${open ? '表示する項目を減らす ▲' : '表示する項目を増やす ▼'}</button>` : ''
     return `<div class="uc-checks">${items || '<p class="uc-nohit">該当する項目がありません</p>'}</div>${more}`
@@ -445,9 +429,8 @@ export function mount({ $, props, cases, syncHash, submit }) {
   function detailHtml(c, { related = [], back = 'data-back', backLabel = '← 事例一覧へ戻る', banner = '' } = {}) {
     viewing = c
     const a = authorOf(c)
-    const flow = ['データ連携', ...c.feature, '担当者へ通知']
     const ab = c.ai ? aiBlock(c) : c.interview ? interviewBlock(c) : null
-    const toc = ab ? ab.toc : c.challenge ? [['uc-s1', '課題'], ['uc-s2', '構成と手順'], ['uc-s3', '成果']] : []
+    const toc = ab ? ab.toc : []
     return `
       <header class="uc-d-hero"><div class="uc-inner">
         <button type="button" class="uc-back" ${back}>${backLabel}</button>${banner}
@@ -459,12 +442,9 @@ export function mount({ $, props, cases, syncHash, submit }) {
         ${c.kpis?.length ? `<div class="uc-kpis">${c.kpis.map((k) => `<div class="uc-kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div>` : '<div style="height:40px"></div>'}
         <div class="uc-d-layout">
           <div class="uc-d-main">
-            ${c.image && !c.interview ? `<figure class="uc-cover"><img src="${esc(c.image)}" alt="" onerror="this.closest('figure').remove()"></figure>` : ''}
+            ${c.image ? `<figure class="uc-cover"><img src="${esc(c.image)}" alt="" onerror="this.closest('figure').remove()"></figure>` : ''}
             ${ab ? ab.html : ''}
-            ${ab ? '' : c.challenge ? `<h3 id="uc-s1">課題</h3>${paras(c.challenge).map((p) => `<p>${esc(p)}</p>`).join('')}` : `${c.ai ? '' : (c.rawText ? paras(c.rawText).map((p) => `<p>${esc(p)}</p>`).join('') : `<p>${esc(c.summary)}</p>`)}${c.url ? `<p><a href="${esc(c.url)}">記事を開く</a></p>` : ''}`}
-            ${ab ? '' : c.solution ? `<h3 id="uc-s2">構成と手順</h3>${paras(c.solution).map((p) => `<p>${esc(p)}</p>`).join('')}
-              <figure class="uc-figure"><div class="uc-flow">${flow.map((f, i) => `${i ? '<i>→</i>' : ''}<div>${esc(f)}</div>`).join('')}</div><figcaption>図: 構成イメージ(自動生成のサンプル)。実際の記事では、スクリーンショットや構成図を本文幅いっぱいに表示します。</figcaption></figure>` : ''}
-            ${ab ? '' : c.result ? `<h3 id="uc-s3">成果</h3>${paras(c.result).map((p) => `<p>${esc(p)}</p>`).join('')}` : ''}
+            ${ab ? '' : `${c.rawText ? paras(c.rawText).map((p) => `<p>${esc(p)}</p>`).join('') : `<p>${esc(c.summary)}</p>`}${c.url ? `<p><a href="${esc(c.url)}">記事を開く</a></p>` : ''}`}
             ${likeBlock(c)}
           </div>
           <aside class="uc-aside">
@@ -490,7 +470,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
   /* ---------- submit view: テンプレートに入力 → 確認 → CC記事として登録 ---------- */
   function emptyForm() {
     return { title: '', summary: '', image: '', company: '', department: '', industry: '', size: '', authorName: '', authorRole: '', authorBio: '', authorAvatar: '',
-      purpose: new Set(), product: new Set(), feature: '', kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight CS MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
+      purpose: new Set(), product: new Set(), feature: new Set(), kpis: [['', ''], ['', ''], ['', '']], aiKind: 'プロンプト', aiTool: 'Gainsight CS MCP', aiBody: '', aiGoal: '', aiChallenge: '', aiTips: '', aiHtml: '', aiHtmlName: '', consent: false }
   }
   const field = (id, label, input, { req = false, hint = '' } = {}) =>
     `<div class="uc-fld"><label for="${id}">${esc(label)}${req ? '<em>必須</em>' : '<span>任意</span>'}</label>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</div>`
@@ -499,6 +479,14 @@ export function mount({ $, props, cases, syncHash, submit }) {
   const sel = (id, v, opts) => `<select id="${id}" data-f="${id}"><option value="">選択してください</option>${opts.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
   const pick = (key) => AXES.find((a) => a.key === key).order.map((v) => `<button type="button" class="uc-chip" aria-pressed="${form[key].has(v)}" data-pick="${key}" data-v="${esc(v)}">${esc(v)}</button>`).join('')
 
+  // 機能タグ: プロダクトごとに固定リストを並べる(同じ名前は最初のグループにだけ出す)
+  const pickFeatures = () => {
+    const seen = new Set()
+    return FEATURE_GROUPS.map((g) => {
+      const items = g.features.filter((v) => !seen.has(v) && seen.add(v))
+      return `<div class="uc-fgroup"><span class="uc-fgroup-l">${esc(g.product)}</span><div class="uc-chips">${items.map((v) => `<button type="button" class="uc-chip" aria-pressed="${form.feature.has(v)}" data-pick="feature" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`
+    }).join('')
+  }
   const steps = () => `<ol class="uc-steps">${[['purpose', '1 目的'], ['input', '2 入力'], ['confirm', '3 確認'], ['done', '4 完了']].map(([k, l]) => `<li${k === step ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`
   const head = (t, d) => `<header class="uc-d-hero"><div class="uc-inner"><button type="button" class="uc-back" data-cancel>← 事例一覧へ戻る</button><p class="uc-eyebrow">Request a use case</p><h2>${esc(t)}</h2><div class="uc-d-meta">${esc(d)}</div></div></header>`
 
@@ -533,32 +521,30 @@ export function mount({ $, props, cases, syncHash, submit }) {
     }
     if (step === 'confirm') {
       const c = formToCase(form)
-      const banner = `<div class="uc-note">投稿内容の確認です。この内容がコミュニティの記事(下書き)として登録されます。${submit.mode === 'preview' ? '(プレビューモード: 実際の登録は行われません)' : ''}</div>`
+      const banner = `<div class="uc-note">投稿内容の確認です。この内容がコミュニティの記事(下書き)として登録されます。</div>`
       view.innerHTML = detailHtml(c, { back: 'data-edit', backLabel: '← 入力に戻って修正する', banner }) +
         `<div class="uc-inner"><div class="uc-actions uc-actions--end">${steps()}<button type="button" class="uc-btn uc-btn--ghost-dark" data-edit>修正する</button><button type="button" class="uc-btn uc-btn--primary" data-send ${submit.sending ? 'disabled' : ''}>${submit.sending ? '送信中…' : 'この内容で投稿する'}</button></div><p class="uc-err" role="alert" ${submitError ? '' : 'hidden'}>${esc(submitError)}</p></div>`
       return
     }
     if (step === 'done') {
-      const a = result.article
       view.innerHTML = head('投稿ありがとうございました', '事例の記事を受け付けました。') +
-        `<div class="uc-inner"><div class="uc-done"><span class="uc-check">✓</span><h3>${result.mode === 'preview' ? 'プレビューが完了しました' : '記事を下書きとして登録しました'}</h3>
-        <p>${result.mode === 'preview' ? '現在はプレビューモードのため、コミュニティには登録されていません。下の内容が、記事として送信されます。一覧には仮に追加しています(再読み込みで消えます)。' : '運営が内容を確認したうえで公開します。公開されると、この一覧に表示されます。'}</p>
-        <div class="uc-actions"><button type="button" class="uc-btn uc-btn--primary" data-cancel>事例一覧へ戻る</button><button type="button" class="uc-btn uc-btn--ghost-dark" data-again>続けて投稿する</button></div></div>
-        <details class="uc-json"><summary>送信される記事データ(確認用)</summary><pre>${esc(JSON.stringify(a, null, 2))}</pre></details></div>`
+        `<div class="uc-inner"><div class="uc-done"><span class="uc-check">✓</span><h3>記事を下書きとして登録しました</h3>
+        <p>運営が内容を確認したうえで公開します。公開されると、この一覧に表示されます。</p>
+        <div class="uc-actions"><button type="button" class="uc-btn uc-btn--primary" data-cancel>事例一覧へ戻る</button><button type="button" class="uc-btn uc-btn--ghost-dark" data-again>続けて投稿する</button></div></div></div>`
       return
     }
-    const ai = true // 投稿フォームはAI事例専用。インタビュー記事は運営が入力画面(Artifacts)から入稿する
+    // 投稿フォームはAI事例専用。インタビュー記事は運営が入力画面(Artifacts)から入稿する
     const sizeKb = Math.round(new Blob([form.aiHtml]).size / 1024)
     const basic = `<section class="uc-fs"><h3>基本情報</h3>
-          ${field('title', 'タイトル', inp('title', form.title, ai ? '例: 更新前の利用状況サマリを作るプロンプト' : '例: Journey Orchestrator で導入90日の接点を標準化'), { req: true })}
-          ${field('summary', ai ? '概要(カードに表示。100文字程度)' : '概要(カードに表示)', area('summary', form.summary, '例: 導入からの90日間に送るメールとCTAを、顧客セグメント別に自動化。', 2), { req: true })}
-          ${field('image', 'サムネイル画像のURL', inp('image', form.image, 'https://...(png / jpg / gif)', 'url'), { hint: ai ? '公開済みの画像のURLを指定します。未指定でHTMLを添付した場合は、HTMLのプレビューを自動で表示します。' : '公開済みの画像のURLを指定します。画像のアップロードは、下書き登録後に管理画面のアイキャッチ画像で行えます。' })}
+          ${field('title', 'タイトル', inp('title', form.title, '例: 更新前の利用状況サマリを作るプロンプト'), { req: true })}
+          ${field('summary', '概要(カードに表示。100文字程度)', area('summary', form.summary, '例: 導入からの90日間に送るメールとCTAを、顧客セグメント別に自動化。', 2), { req: true })}
+          ${field('image', 'サムネイル画像のURL', inp('image', form.image, 'https://...(png / jpg / gif)', 'url'), { hint: '公開済みの画像のURLを指定します。未指定でHTMLを添付した場合は、HTMLのプレビューを自動で表示します。' })}
         </section>`
     const aiSection = `<section class="uc-fs"><h3>AI事例の内容</h3><div class="uc-row">
           ${field('aiKind', '種別', sel('aiKind', form.aiKind, AI_KINDS).replace('<option value="">選択してください</option>', ''), { req: true })}
           ${field('aiTool', '対象ツール', sel('aiTool', form.aiTool, AI_TOOLS).replace('<option value="">選択してください</option>', ''), { req: true })}</div>
           <div class="uc-fld"><label>プロダクト<span>任意</span></label><div class="uc-chips">${pick('product')}</div><small>選ぶと、一覧の「プロダクト」の絞り込みに表示されます。</small></div>
-          ${field('feature', 'タグ(カンマ区切り・最大3つ)', inp('feature', form.feature, '例: アカウントヘルス, 更新'))}
+          <div class="uc-fld"><label>機能タグ<span>任意・最大${MAX_FEATURES}つ</span></label>${pickFeatures()}<small>選ぶと、一覧の「機能」の絞り込みに表示されます。</small></div>
           ${field('aiGoal', '目的(何のためのプロンプト / Skillか)', area('aiGoal', form.aiGoal, '例: 会議前に、担当アカウントの状況を1枚に整理する。', 3))}
           ${field('aiBody', '本文(プロンプト本文、または SKILL.md の全文)', area('aiBody', form.aiBody, '', 10), { hint: '空欄でも登録できます(HTMLを添付した場合)。空欄の場合、記事には「完成系イメージを見て、やりたいと思ったら「いいね！」を押してください!」という案内が表示されます。' })}
           ${field('aiChallenge', '課題(使う前に困っていたこと)', area('aiChallenge', form.aiChallenge, '例: 会議前に複数の画面を見て回る準備に時間がかかっていた。', 3))}
@@ -575,26 +561,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
           ${field('authorName', '執筆者名', inp('authorName', form.authorName, '例: 山田 花子'), { hint: '空欄の場合は「匿名希望」と表示します。' })}</div>
           ${field('authorBio', '執筆者プロフィール概要', area('authorBio', form.authorBio, '例: 2019年よりCSを担当。導入から更新までの標準化を推進しています。', 3), { hint: '記事ページの右側の「執筆者」欄に掲載されます。公開してよい内容のみ入力してください。' })}
         </section>`
-    const cust = `<section class="uc-fs"><h3>お客様情報</h3><div class="uc-row">
-          ${field('company', '企業名', inp('company', form.company, '例: 株式会社サンプル'), { req: true })}
-          ${field('industry', '業種', sel('industry', form.industry, INDUSTRIES))}
-          ${field('size', '従業員規模', sel('size', form.size, SIZES))}</div>
-        </section>
-        <section class="uc-fs"><h3>ご担当者のプロフィール</h3><div class="uc-row">
-          ${field('authorName', '氏名', inp('authorName', form.authorName, '例: 山田 花子'), { req: true })}
-          ${field('authorRole', '役職・部署', inp('authorRole', form.authorRole, '例: カスタマーサクセス部 マネージャー'))}
-          ${field('authorAvatar', 'プロフィール画像のURL', inp('authorAvatar', form.authorAvatar, 'https://...', 'url'))}</div>
-          ${field('authorBio', '自己紹介', area('authorBio', form.authorBio, '例: 2019年よりCSを担当。導入から更新までの標準化を推進しています。', 3), { hint: '記事に掲載されます。公開してよい内容のみ入力してください。' })}
-        </section>
-        <section class="uc-fs"><h3>タグ(絞り込みに使われます)</h3>
-          <div class="uc-fld"><label>プロダクト<em>必須</em></label><div class="uc-chips">${pick('product')}</div></div>
-          ${field('feature', '使用した機能', inp('feature', form.feature, '例: Rules Engine, Scorecards'), { hint: '複数ある場合は「,」で区切ります。' })}
-        </section>
-        <section class="uc-fs"><h3>成果ハイライト(最大3つ)</h3>
-          ${form.kpis.map((k, i) => `<div class="uc-row uc-row--kpi"><div class="uc-fld"><label for="kpiv${i}">数値${i + 1}</label><input id="kpiv${i}" data-kpi="${i}" data-k="0" value="${esc(k[0])}" placeholder="例: -40%"></div><div class="uc-fld"><label for="kpil${i}">ラベル${i + 1}</label><input id="kpil${i}" data-kpi="${i}" data-k="1" value="${esc(k[1])}" placeholder="例: 立ち上げ工数"></div></div>`).join('')}
-        </section>
-        <div class="uc-note uc-note--light">インタビュー本文は、ここでは入力しません。下書きとして登録したあと、管理画面で記事に追記してください。</div>`
-    const consent = ai ? '機密情報や顧客情報を含まない内容であることを確認しました。' : 'この事例の企業名・担当者名・プロフィールをコミュニティに掲載することについて、掲載先の承諾を得ています。'
+    const consent = '機密情報や顧客情報を含まない内容であることを確認しました。'
     view.innerHTML = head('事例投稿リクエスト(AI活用)', '入力すると、コミュニティの記事(下書き)として登録されます。運営の確認後に公開されます。') + `
       <div class="uc-inner"><form class="uc-form" novalidate>${steps()}
         <div class="uc-note uc-note--light">目的カテゴリ: <b>${esc([...form.purpose].join(' / '))}</b> <button type="button" class="uc-clear" data-backpurpose>変更する</button></div>
@@ -617,11 +584,6 @@ export function mount({ $, props, cases, syncHash, submit }) {
     if (!form.purpose.size) m.push('目的カテゴリ')
     if (form.purpose.has('AI活用')) {
       if (!form.aiBody.trim() && !form.aiHtml) m.push('本文(プロンプト / SKILL)、またはHTMLの添付')
-      if (form.feature.split(/[,、]/).map((x) => x.trim()).filter(Boolean).length > 3) m.push('タグは最大3つまで')
-    } else {
-      if (!form.company.trim()) m.push('企業名')
-      if (!form.authorName.trim()) m.push('担当者の氏名')
-      if (!form.product.size) m.push('プロダクト')
     }
     if (form.image.trim() && !/^https?:\/\/\S+\.(png|jpe?g|gif)(\?\S*)?$/i.test(form.image.trim()) && !form.image.startsWith('data:image/')) m.push('サムネイル画像のURL(png / jpg / gif)')
     return m
@@ -637,7 +599,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     try {
       const caseData = formToCase(form)
       let article = buildArticle(caseData)
-      if (submit.mode === 'connector') {
+      {
         // ログイン必須。authorId はコネクタ側で cc_moderator_id に固定している(ブラウザからは指定できない)。
         // ログイン状態の確認は補助的なもの。確認自体が失敗しても(/users/me が 500 を返す場合など)コネクタ側の判定に任せて続行する。
         const me = await withTimeout(web.Context.User(), 8000).catch((e) => { console.warn('usecase-gallery: user lookup failed, continuing', e); return null })
@@ -654,11 +616,8 @@ export function mount({ $, props, cases, syncHash, submit }) {
         const res = await withTimeout(connectors.execute({ permalink: submit.permalink, method: 'POST', payload: { ...article, categoryId } }), 30000)
         // コネクタは失敗時に { ok:false, status, detail } を返す(detail は API が返した理由)。エラー扱いにして理由を画面に出す
         if (res && res.ok === false) { const err = new Error('HTTP ' + (res.status || '')); err.body = res.detail; throw err }
-      } else {
-        const c = { ...formToCase(form), id: 'draft-' + Date.now(), draft: true }
-        cases.unshift(c); byId.set(c.id, c)
       }
-      result = { mode: submit.mode, article }
+      result = { article }
       step = 'done'
     } catch (e) {
       console.error('usecase-gallery: submit failed', e)
@@ -686,7 +645,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     $('.uc-submit-view').hidden = state.view !== 'submit'
     if (state.view === 'detail') renderDetail()
     else if (state.view === 'submit') renderSubmit()
-    else { $('.uc-q').value = state.q; renderFilters(); renderGrid() }
+    else { const qi = $('.uc-q'); if (qi.value.trim() !== state.q) qi.value = state.q; renderFilters(); renderGrid() }
     if (scroll) $('.uc').scrollIntoView?.({ block: 'start' })
   }
   function go(view, extra = {}) {
@@ -703,7 +662,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     $('.uc-desc').textContent = p.description || ''
     const post = $('.uc-post')
     post.textContent = p.post_label || '事例投稿リクエスト'
-    post.setAttribute('href', submit.mode === 'link' ? p.post_url || '/' : '#uc-submit')
+    post.setAttribute('href', '#uc-submit')
   }
 
   /* ---------- events ---------- */
@@ -726,7 +685,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     else if (d.case) go('detail', { caseId: d.case })
     else if (d.back !== undefined) go('list', { caseId: null })
     else if (d.cancel !== undefined) { form = emptyForm(); go('list', { caseId: null }) }
-    else if (d.pick) { collect(); const s = form[d.pick]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); if (d.pick === 'purpose' && d.v === 'AI活用') renderSubmit(); else t.setAttribute('aria-pressed', String(s.has(d.v))) }
+    else if (d.pick) { collect(); const s = form[d.pick]; if (d.pick === 'feature' && !s.has(d.v) && s.size >= MAX_FEATURES) { showErr(`機能タグは最大${MAX_FEATURES}つまでです。`); return } showErr(''); s.has(d.v) ? s.delete(d.v) : s.add(d.v); if (d.pick === 'purpose' && d.v === 'AI活用') renderSubmit(); else t.setAttribute('aria-pressed', String(s.has(d.v))) }
     else if (d.like !== undefined) toggleLike(viewing)
     else if (d.copy !== undefined) copyText(viewing.ai.body, t)
     else if (d.download !== undefined) downloadText(viewing)
@@ -738,7 +697,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
     else if (d.send !== undefined) send()
     else if (d.again !== undefined) { form = emptyForm(); step = 'purpose'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (t.classList.contains('uc-find')) { e.preventDefault(); $('#uc-main')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
-    else if (t.classList.contains('uc-post') && submit.mode !== 'link') { e.preventDefault(); go('submit') }
+    else if (t.classList.contains('uc-post')) { e.preventDefault(); go('submit') }
     else if (t.tagName === 'A' && t.getAttribute('href')?.startsWith('#uc-s')) { e.preventDefault(); $(t.getAttribute('href'))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
   })
   root.addEventListener('change', async (e) => {
@@ -765,8 +724,10 @@ export function mount({ $, props, cases, syncHash, submit }) {
   root.addEventListener('mousedown', (e) => { if (e.target.classList?.contains('uc-modal')) closeHtml() })
   let timer
   $('.uc-q').addEventListener('input', (e) => {
+    // Shadow DOM では、イベントの処理が終わると e.target が外側の要素に付け替わる。タイマーの中で e.target.value を読むと落ちるため、先に値を取り出す
+    const value = e.target.value.trim()
     clearTimeout(timer)
-    timer = setTimeout(() => { state.q = e.target.value.trim(); state.page = 1; writeHash(); renderFilters(); renderGrid() }, 200)
+    timer = setTimeout(() => { state.q = value; state.page = 1; writeHash(); renderFilters(); renderGrid() }, 200)
   })
   const onHash = () => { readHash(); if (state.view === 'submit') step = step === 'done' ? 'purpose' : step; render() }
   if (syncHash) window.addEventListener('hashchange', onHash)
@@ -782,7 +743,7 @@ export async function init(sdk) {
   await sdk.whenReady()
   const props = sdk.getProps()
   const cases = await loadCases(props)
-  const submit = { mode: props.submit_mode || 'preview', permalink: props.submit_connector || 'usecase-submit-mmiyachi', sending: false }
+  const submit = { permalink: props.submit_connector || 'usecase-submit-mmiyachi', sending: false }
   const view = mount({ $: (s) => sdk.$(s), props, cases, syncHash: true, submit })
   sdk.on('propsChanged', () => view.setProps(sdk.getProps()))
   sdk.on('destroy', () => view.destroy())

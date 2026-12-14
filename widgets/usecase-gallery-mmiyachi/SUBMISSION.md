@@ -31,22 +31,22 @@
 - 詳細: プロンプト / SKILL.md をコピー・ダウンロードできる。HTML添付があれば「▶ ブラウザで開く」でページ内のビューアに表示する。
 - ビューアは `sandbox="allow-scripts"`(`allow-same-origin` なし)の iframe。投稿HTMLのスクリプトは動くが、コミュニティの Cookie や DOM には触れない。別タブでは開かない(同一オリジンで動いてしまうため)。
 - カードのサムネイル: 画像URLがあればそれを表示。なく、HTML添付がある場合は、スクリプト無効の縮小 iframe でプレビューを表示する。
-- 一覧(`data_source: sdk`)でAI事例のプロンプト・HTMLを出すには、検索結果に記事本文(`firstPost.content`)が含まれる必要がある。含まれない場合は、`detail_mode: article` で記事ページへ移動する。
 
-## `submit_mode`
-| 値 | 動作 |
-|---|---|
-| `preview`(既定) | フォームと確認画面の動作確認のみ。CC には何も登録しない。一覧に仮追加する。 |
-| `connector` | コネクタ(`submit_connector`)を呼んで記事(下書き)を作る。 |
-| `link` | 投稿ボタンを `post_url` へのリンクにする(標準の記事投稿画面など)。 |
+## 機能タグ(固定リスト)
+- 機能タグは、`dist/article-format.js` の `FEATURE_GROUPS` が正(一覧の絞り込み・投稿フォーム・入稿ツールが同じ定義を使う)。
+  - カスタマーサクセス: JO / サーベイ / ルールエンジン / CTA / サクセスプラン / Cpilot / AI / レポート / ダッシュボード / 360 / spaces
+  - Staircase AI: insight / Ask Staircase / Slack通知 / イベント / レポート(レポートは上と共通で、絞り込みでは1つにまとめる)
+  - カスタマーコミュニティ: Widget / mail campaign / idea機能 / group機能 / event機能 / 製品アップデート機能 / コミュニティ機能 / ナレッジベース機能
+  - Skilljar: Thema / コース / カタログ / 通知
+- 記事のタグのうち、このリストにある名前だけが「機能」になる(大文字小文字・全角半角は吸収する)。それ以外のタグは、機能の絞り込み・「使用機能」に出ない。
+- 機能を足す・直すときは `FEATURE_GROUPS` を編集し、`node tools/build-interview-input.mjs` で入稿ツールを作り直す。`tools/skill/usecase-article-intake/SKILL.md` の一覧も合わせる。
 
-## `connector` モードの設定
+## 投稿の設定
 - コネクタ `usecase-submit-mmiyachi`(`connectors.json`)は有効化済み。記事は、ウィジェットの設定の Category ID のカテゴリに下書きで作られる。
 - Secrets and Variables に次の4件が必要。
   - Secret: `cc_api_client_id`、`cc_api_client_secret`(Allowed domains はAPIのホスト名。例: `api2-us-west-2.insided.com`)
   - Variable: `cc_moderator_id`(`cc_api_base` はコネクタでは使わない。URL とトークン URL は実際の URL を直接書いている。リポジトリ同期の検証が、ホスト部分の変数指定を受け付けなかったため)
 - APIのクライアントは Integrations → API の「Create an OAuth2 client」で作る(シークレットは作成時にしか表示されない)。
-- ウィジェットの設定 Submit mode を `connector` にする。
 - APIのリージョンを変える場合は、`connectors.json` の `url` と `token_url` のホストを書き換え、Secret の Allowed domains も合わせる。
 - 記事の登録先カテゴリは、ウィジェットの設定 **Category ID** を使う(コネクタには書かない)。別のカテゴリにするときは、設定を変えるだけでよい。
 

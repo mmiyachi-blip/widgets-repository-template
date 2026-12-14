@@ -29,9 +29,8 @@ git push -u origin main
 |---|---|
 | `widgets/usecase-gallery-mmiyachi/connectors.json` | APIのホスト(いまは `api2-us-west-2.insided.com`)。`url` と `token_url` の4か所。カテゴリIDは書かない(ウィジェットの設定から渡す) |
 | Secrets and Variables(移管先の画面) | Secret `cc_api_client_id` / `cc_api_client_secret`(移管先の Integrations → API で OAuth2 クライアントを作る。Allowed domains はAPIのホスト名)、Variable `cc_moderator_id` |
-| ウィジェットの設定(ページに置いたあと) | **Category ID**(事例記事を置くカテゴリのID)、Data source(`connector`)、Detail mode、Submit mode |
-| `dist/cases.js` の `AXES` と `AI_TOOLS` | 目的・プロダクトのタグ名の並び。移管先で使うタグ名に合わせる(絞り込みはこの文字列で動く) |
-| `dist/cases.js` のサンプル事例 | 不要なら削除(Data source が `connector` なら表示されない) |
+| ウィジェットの設定(ページに置いたあと) | **Category ID**(事例記事を置くカテゴリのID)、Detail mode |
+| `dist/cases.js` の `AXES` と `AI_TOOLS`、`dist/article-format.js` の `FEATURE_GROUPS` | 目的・プロダクト・機能のタグ名の並び。移管先で使うタグ名に合わせる(絞り込みはこの文字列で動く) |
 | `tools/interview-input.html` | 入稿画面の「カテゴリID」欄に、移管先のIDを入れる(コードの変更は不要) |
 
 ホストを書き換えたら、`./bin/build-registry.sh` を実行して、`connectors_registry.json` も一緒にコミットします。
@@ -43,7 +42,7 @@ git push -u origin main
 
 ## 5. 動作確認
 1. カテゴリページ(またはカスタムページ)に、ウィジェットを全幅で置く。
-2. 設定: Category ID、Data source `connector`、Debug log(一時的に有効)。
+2. 設定: Category ID、Debug log(一時的に有効)。
 3. 一覧に、公開済みの記事が出るか。タグと本文の項目名が合っているか。
 4. テスト投稿(AI事例)で、移管先のカテゴリに下書きができるか。
 5. 入稿画面の本文を、管理画面に貼って、事例ページとして表示されるか。

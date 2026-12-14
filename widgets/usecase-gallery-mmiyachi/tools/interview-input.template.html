@@ -138,7 +138,7 @@ pre{margin:0;background:var(--deep);color:#fff;border-radius:16px;padding:14px 1
   <fieldset><legend>タグ(一覧の絞り込みに使われます)</legend>
     <div><small>目的カテゴリ</small><div class="chips" id="purpose"></div><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><input id="newpurpose" placeholder="新しい目的カテゴリ名を入力" maxlength="30" style="max-width:280px"><button type="button" class="btn ghost" id="addpurpose" style="padding:6px 16px">+ 追加</button></div><small>追加したカテゴリは、この下書きのタグに選ばれ、ほかの端末とも共有されます。追加した項目の「×」で削除できます(元からある項目は削除できません)。</small></div>
     <div><small>プロダクト</small><div class="chips" id="product"></div></div>
-    <label>使用した機能(カンマ区切り)<input id="feature" placeholder="Rules Engine, Scorecards"></label>
+    <label>使用した機能(カンマ区切り。固定リストの名前のみ有効)<input id="feature" placeholder="JO, CTA, ルールエンジン" list="featurelist"></label><datalist id="featurelist"></datalist><small id="featurehint"></small>
   </fieldset>
 </form>
 
@@ -186,6 +186,7 @@ const PURPOSES=['AI活用','オンボーディング自動化','チャーン防�
 const PRODUCTS=['カスタマーサクセス','Staircase AI','カスタマーコミュニティ','Skilljar'];
 const $=(s)=>document.querySelector(s);
 const state={purpose:new Set(),product:new Set()};
+$('#featurelist').innerHTML=FEATURES.map(f=>`<option value="${f}">`).join('');$('#featurehint').textContent='選べる機能: '+FEATURE_GROUPS.map(g=>g.product+'('+g.features.join('、')+')').join(' / ');
 const opt=(a)=>'<option value="">選択してください</option>'+a.map(x=>`<option>${x}</option>`).join('');
 $('#industry').innerHTML=opt(INDUSTRIES);$('#size').innerHTML=opt(SIZES);
 const chips=(id,list,set)=>{$(id).innerHTML=list.map(v=>`<button type="button" class="chip" aria-pressed="false" data-v="${v}">${v}</button>`).join('');$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);b.setAttribute('aria-pressed',String(set.has(v)));update()})};
@@ -212,11 +213,13 @@ function csm(){const v=$('#csmsel').value;if(v==='manual')return{name:$('#csmnam
 function csmUi(){const man=$('#csmsel').value==='manual';$('#csmmanual').hidden=!man;$('#csmsave').hidden=!man;$('#csmexport').hidden=!localRoster().length;const c=csm();$('#csminfo small').textContent=c.name?`選択中: ${c.name}${c.role?`(${c.role})`:''} / 顔写真: ${c.photo?'登録済み(記事に埋め込まれます)':'なし(青文字の目印の行が入ります)'}`:''}
 const ids=['catid','title','summary','company','industry','size','cname','crole','cdept','ctitle','cduty','ccomment','csmcomment','csmname','csmrole','csmphoto','feature','s-challenge','s-result','s-steps'];
 const checks=['m-challenge','m-result','m-steps'];
+/* 機能タグは、固定リスト(FEATURE_GROUPS)にある名前だけを使う。表記ゆれは正式名に直し、リストにない名前は外して知らせる */
+function featureTags(){const raw=$('#feature').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean);const ok=[...new Set(raw.map(canonicalFeature).filter(Boolean))];const bad=raw.filter(x=>!canonicalFeature(x));const h=$('#featurehint');h.textContent=bad.length?`リストにないため、タグに付けません: ${bad.join('、')}`:'選べる機能: '+FEATURE_GROUPS.map(g=>g.product+'('+g.features.join('、')+')').join(' / ');h.style.color=bad.length?'#B3261E':'';return ok}
 function data(){const kv=[0,1,2].map(i=>[$(`[data-kv="${i}"]`).value.trim(),$(`[data-kl="${i}"]`).value.trim()]);const v=(id)=>$('#'+id).value.trim();
  return {title:v('title'),summary:v('summary'),company:v('company'),industry:$('#industry').value,size:$('#size').value,kpis:kv,
   challenge:v('s-challenge'),challengeMedia:$('#m-challenge').checked,result:v('s-result'),resultMedia:$('#m-result').checked,steps:v('s-steps'),stepsMedia:$('#m-steps').checked,
   customer:{name:v('cname'),role:v('crole'),department:v('cdept'),title:v('ctitle'),duty:v('cduty'),comment:v('ccomment')},csm:{...csm(),comment:v('csmcomment')},
-  tags:{purpose:[...state.purpose],product:[...state.product],feature:$('#feature').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean)}}}
+  tags:{purpose:[...state.purpose],product:[...state.product],feature:featureTags()}}}
 let art=null;
 const catId=()=>Number($('#catid').value)||0;
 function request(a){const tags=a.tags.join('、');
@@ -300,8 +303,8 @@ async function startInbox(){const st=$('#autost');try{const db=await claude.use(
  st.textContent='自動登録: 待機中(Claude が書き込むと、ここに届きます)';DB=db;startSync(db);
  try{db.collection('config').onSnapshot(snap=>{let ch=false;snap.docs.forEach(d=>{if(d.id==='purposes'){const l=(d.data()||{}).list;if(Array.isArray(l))l.forEach(v=>{if(addPurpose(v,false))ch=true})}});if(ch){persistP();renderPurpose();}},()=>{});if(customP().length)db.doc('config/purposes').set({list:customP()}).catch(()=>{})}catch(e){}
  db.collection('inbox').onSnapshot(snap=>{for(const ch of snap.docChanges()){if(ch.type==='removed')continue;const id=ch.doc.id;try{receive(id,ch.doc.data())}catch(e){}db.doc('inbox/'+id).delete().catch(()=>{})}},()=>{st.textContent='自動登録: 接続できませんでした(JSON 取り込みを使ってください)'})}catch(e){st.textContent='自動登録: この環境では使えません(JSON 取り込みを使ってください)';setSync('同期: この環境では使えません(この端末のみに保存)')}}
-function aiPrompt(){const names=roster().map(r=>r.name);const ex={title:'タイトル',summary:'一覧に出す概要(100文字程度)',company:'企業名',industry:INDUSTRIES[0],size:SIZES[0],purpose:[PURPOSES[1]],product:[PRODUCTS[0]],feature:['Rules Engine'],kpis:[{value:'-40%',label:'立ち上げ工数'}],challenge:'導入前の課題(段落は改行で区切る)',challengeMedia:false,result:'得られた成果',resultMedia:false,customer:{name:'氏名',role:'役職・部署',department:'部署(掲載の許可がある場合のみ。なければ空欄)',title:'役職(同上)',duty:'お役割(同上)',comment:'ご担当者様の一言コメント'},steps:'構成と設定手順',stepsMedia:true,csm:{name:names[0]||'担当CSMの氏名',comment:'担当CSMコメント'}};
- return `以下の素材から、Gainsight コミュニティの事例記事(インタビュー形式)の入力データを作ってください。\n\n作った JSON は、Claude のアーティファクト用ツール db_write で、事例記事作成ツール(slug: ${SLUG})のデータベースに登録してください(貼り付けは不要です)。\n- op: set / path: inbox/<半角英数字の一意なID。例: a${Date.now().toString(36)}> / data: {\"article\": <下の形の JSON>}\n- 複数の事例がある場合は、事例ごとに、別の path(inbox/…)へ書き込んでください。\n- 登録したら、何件登録したかだけ、短く教えてください。\n- db_write が使えない場合のみ、JSON(コードブロック1つ)を出力してください。\n\nルール:\n- 素材にない事実は、作らない。不明な項目は、空文字 "" や空の配列 [] にする。\n- industry は次のどれか1つ: ${INDUSTRIES.join(' / ')}\n- size は次のどれか1つ: ${SIZES.join(' / ')}\n- purpose(複数可、配列): ${PURPOSES.join(' / ')}\n- product(複数可、配列): ${PRODUCTS.join(' / ')}\n- feature は、使った機能名の配列(自由記述)\n- kpis は、成果の数字を最大3つ(value は短く、例: -40%、label は何の数値か)\n- challenge / result / steps は本文。段落は改行で区切り、HTMLやMarkdownは使わない。steps は手順の番号を付けてよい\n- customer.comment は、お客様の言葉のニュアンスを保つ(発言がない場合は、空にする)\n- csm.name は、次の名簿の中から選ぶ: ${names.length?names.join(' / '):'(名簿は未登録。素材にある氏名を書く)'}\n- challengeMedia / resultMedia / stepsMedia は、あとで画像・動画を貼る予定の節だけ true\n\nJSON の形:\n${JSON.stringify(ex,null,2)}\n\n素材:\n(ここに、インタビューのメモ・議事録・文字起こしなどを貼る)`}
+function aiPrompt(){const names=roster().map(r=>r.name);const ex={title:'タイトル',summary:'一覧に出す概要(100文字程度)',company:'企業名',industry:INDUSTRIES[0],size:SIZES[0],purpose:[PURPOSES[1]],product:[PRODUCTS[0]],feature:[FEATURES[0]],kpis:[{value:'-40%',label:'立ち上げ工数'}],challenge:'導入前の課題(段落は改行で区切る)',challengeMedia:false,result:'得られた成果',resultMedia:false,customer:{name:'氏名',role:'役職・部署',department:'部署(掲載の許可がある場合のみ。なければ空欄)',title:'役職(同上)',duty:'お役割(同上)',comment:'ご担当者様の一言コメント'},steps:'構成と設定手順',stepsMedia:true,csm:{name:names[0]||'担当CSMの氏名',comment:'担当CSMコメント'}};
+ return `以下の素材から、Gainsight コミュニティの事例記事(インタビュー形式)の入力データを作ってください。\n\n作った JSON は、Claude のアーティファクト用ツール db_write で、事例記事作成ツール(slug: ${SLUG})のデータベースに登録してください(貼り付けは不要です)。\n- op: set / path: inbox/<半角英数字の一意なID。例: a${Date.now().toString(36)}> / data: {\"article\": <下の形の JSON>}\n- 複数の事例がある場合は、事例ごとに、別の path(inbox/…)へ書き込んでください。\n- 登録したら、何件登録したかだけ、短く教えてください。\n- db_write が使えない場合のみ、JSON(コードブロック1つ)を出力してください。\n\nルール:\n- 素材にない事実は、作らない。不明な項目は、空文字 "" や空の配列 [] にする。\n- industry は次のどれか1つ: ${INDUSTRIES.join(' / ')}\n- size は次のどれか1つ: ${SIZES.join(' / ')}\n- purpose(複数可、配列): ${PURPOSES.join(' / ')}\n- product(複数可、配列): ${PRODUCTS.join(' / ')}\n- feature は、使った機能名の配列。次の中から選ぶ(これ以外は書かない): ${FEATURES.join(' / ')}\n- kpis は、成果の数字を最大3つ(value は短く、例: -40%、label は何の数値か)\n- challenge / result / steps は本文。段落は改行で区切り、HTMLやMarkdownは使わない。steps は手順の番号を付けてよい\n- customer.comment は、お客様の言葉のニュアンスを保つ(発言がない場合は、空にする)\n- csm.name は、次の名簿の中から選ぶ: ${names.length?names.join(' / '):'(名簿は未登録。素材にある氏名を書く)'}\n- challengeMedia / resultMedia / stepsMedia は、あとで画像・動画を貼る予定の節だけ true\n\nJSON の形:\n${JSON.stringify(ex,null,2)}\n\n素材:\n(ここに、インタビューのメモ・議事録・文字起こしなどを貼る)`}
 const WIDGET_HTML=/*__WIDGET_HTML__*/"";
 let pvRoot=null,pvView=null;
 function openPreview(){const host=$('#pvhost');if(!pvRoot)pvRoot=host.attachShadow({mode:'open'});
@@ -309,7 +312,7 @@ function openPreview(){const host=$('#pvhost');if(!pvRoot)pvRoot=host.attachShad
  pvRoot.innerHTML=WIDGET_HTML+'<style>.uc-like,.uc-back,.uc-related{display:none!important}</style>';
  const it={id:'preview',title:art.title||'(タイトル未入力)',content:art.content,tags:art.tags,createdAt:new Date().toISOString(),authorUsername:'プレビュー'};
  const c=UCW.articleToCase(it);
- pvView=UCW.mount({$:(s)=>pvRoot.querySelector(s),props:{},cases:[c],syncHash:false,submit:{mode:'preview'}});
+ pvView=UCW.mount({$:(s)=>pvRoot.querySelector(s),props:{},cases:[c],syncHash:false,submit:{}});
  const card=pvRoot.querySelector('[data-case="preview"]');if(card)card.click();
  $('#pvov').classList.add('on');$('#pvov').scrollTop=0}
 $('#pvopen').addEventListener('click',()=>{try{openPreview()}catch(e){toast('プレビューを表示できませんでした: '+e.message)}});

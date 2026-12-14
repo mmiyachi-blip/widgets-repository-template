@@ -23,6 +23,24 @@
 // 古い構成(顧客プロフィール / Gainsightコメント / 目的 / 当時の課題 / 取り組み・工夫のポイント / 構成と手順 / 成果)の記事も、これまでどおり読み取れる。
 //   タグ: 目的カテゴリ・プロダクト・機能 + 「事例インタビュー」(種別の目印)
 
+/* ---- 機能タグ(固定リスト) ---- */
+// プロダクトごとの機能タグ(固定)。記事に付ける機能タグは、ここにある名前だけ。入稿ツール・投稿フォーム・一覧の絞り込みが、同じ定義を使う。同じ名前(例: レポート)が複数のプロダクトにある場合、絞り込みでは最初の1つにまとめる。
+export const FEATURE_GROUPS = [
+  { product: 'カスタマーサクセス', features: ['JO', 'サーベイ', 'ルールエンジン', 'CTA', 'サクセスプラン', 'Cpilot', 'AI', 'レポート', 'ダッシュボード', '360', 'spaces'] },
+  { product: 'Staircase AI', features: ['insight', 'Ask Staircase', 'Slack通知', 'イベント', 'レポート'] },
+  { product: 'カスタマーコミュニティ', features: ['Widget', 'mail campaign', 'idea機能', 'group機能', 'event機能', '製品アップデート機能', 'コミュニティ機能', 'ナレッジベース機能'] },
+  { product: 'Skilljar', features: ['Thema', 'コース', 'カタログ', '通知'] },
+]
+const dedupe = (a) => [...new Set(a)]
+export const FEATURES = dedupe(FEATURE_GROUPS.flatMap((g) => g.features))
+// 絞り込みの機能リストで、グループ見出しを出すための対応表(機能名 → プロダクト名)。重複した名前は最初のグループ。
+export const FEATURE_GROUP_OF = Object.fromEntries(FEATURE_GROUPS.slice().reverse().flatMap((g) => g.features.map((f) => [f, g.product])))
+// タグの表記ゆれ(大文字小文字・全角半角)を吸収して、正式な機能名に直す。該当しなければ ''。
+const norm = (s) => String(s || '').normalize('NFKC').trim().toLowerCase()
+const FEATURE_BY_NORM = new Map(FEATURES.map((f) => [norm(f), f]))
+export const canonicalFeature = (name) => FEATURE_BY_NORM.get(norm(name)) || ''
+
+
 export const INTERVIEW_TAG = '事例インタビュー'
 export const CUSTOMER_COMMENT_TITLE = 'ご担当者様の一言コメント'
 export const CSM_COMMENT_TITLE = '担当CSMコメント'

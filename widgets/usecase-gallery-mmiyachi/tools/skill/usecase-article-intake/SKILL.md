@@ -29,7 +29,7 @@ description: インタビューのメモ・議事録・文字起こしなどの�
 - `size` は、次のどれか1つ: 〜100名 / 100〜300名 / 300〜1,000名 / 1,000名以上
 - `purpose`(複数可、配列): AI活用 / オンボーディング自動化 / チャーン防止 / 顧客ヘルス可視化 / 更新率向上 / 顧客コミュニティ活性化
 - `product`(複数可、配列): カスタマーサクセス / Staircase AI / カスタマーコミュニティ / Skilljar
-- `feature` は、使った機能名の配列(自由記述)。
+- `feature` は、使った機能名の配列。次の固定リストから選ぶ(これ以外は書かない): JO / サーベイ / ルールエンジン / CTA / サクセスプラン / Cpilot / AI / レポート / ダッシュボード / 360 / spaces(カスタマーサクセス)、insight / Ask Staircase / Slack通知 / イベント(Staircase AI。レポートは共通)、Widget / mail campaign / idea機能 / group機能 / event機能 / 製品アップデート機能 / コミュニティ機能 / ナレッジベース機能(カスタマーコミュニティ)、Thema / コース / カタログ / 通知(Skilljar)。
 - `kpis` は、成果の数字を最大3つ。`value` は短く(例: `-40%`)、`label` は何の数値か。
 - `challenge` / `result` / `steps` は本文。段落は改行で区切り、HTMLやMarkdownは使わない。`steps` は手順の番号を付けてよい。
 - `customer.department` / `title` / `duty`(部署・役職・お役割)は、素材に、掲載してよいと明記されている場合のみ書く。許可が不明なら、空にする(記事の右側「ご担当者」欄に出るため)。
@@ -49,7 +49,7 @@ description: インタビューのメモ・議事録・文字起こしなどの�
   "size": "〜100名",
   "purpose": ["オンボーディング自動化"],
   "product": ["カスタマーサクセス"],
-  "feature": ["Rules Engine"],
+  "feature": ["ルールエンジン"],
   "kpis": [{ "value": "-40%", "label": "立ち上げ工数" }],
   "challenge": "導入前の課題(段落は改行で区切る)",
   "challengeMedia": false,

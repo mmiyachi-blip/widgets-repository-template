@@ -20,9 +20,9 @@ const mod = (src) => {
 }
 const cases = mod(read('../dist/cases.js')), af = mod(read('../dist/article-format.js')), app = mod(read('../dist/app.js'))
 const bundle = `const UCW=(()=>{
-const __cases=(()=>{${cases.code}\nreturn {${cases.names.join(',')}}})();
 const __fmt=(()=>{${af.code}\nreturn {${af.names.join(',')}}})();
-return (()=>{const {AXES,CASES,AUTHORS,INDUSTRIES,SIZES,AI_TOOLS,AI_KINDS}=__cases;const {INTERVIEW_TAG,parseInterviewArticle,sanitizeHtml}=__fmt;const web=undefined,connectors={};
+const __cases=((FEATURES)=>{${cases.code}\nreturn {${cases.names.join(',')}}})(__fmt.FEATURES);
+return (()=>{const {AXES,AI_TOOLS,AI_KINDS}=__cases;const {INTERVIEW_TAG,parseInterviewArticle,sanitizeHtml,FEATURE_GROUPS,FEATURE_GROUP_OF,canonicalFeature}=__fmt;const web=undefined,connectors={};
 ${app.code}\nreturn {mount,articleToCase}})()})();`
 const widgetHtml = read('../dist/content.html').replace(/<script[\s\S]*?<\/script>/g, '')
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script')
