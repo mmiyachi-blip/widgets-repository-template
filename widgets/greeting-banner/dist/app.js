@@ -89,35 +89,6 @@ function pickFace() {
   return FACES[Math.floor(Math.random() * FACES.length)]
 }
 
-// Resolves to the signed-in member's username, or null for guests, a missing
-// SDK, a failed lookup, or a timeout — the greeting then just omits the name.
-function getViewerName(timeoutMs = 1500) {
-  const web = window.ChWebSdk
-  if (!web?.Context?.User || typeof web.onReady !== 'function') return Promise.resolve(null)
-
-  const lookup = new Promise((resolve) => {
-    web.onReady(async () => {
-      try {
-        const me = await web.Context.User()
-        resolve(me && me.userId !== null && me.username ? me.username : null)
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs))
-  return Promise.race([lookup, timeout])
-}
-
-// Conversational lines that quote a recent community post; "{title}" becomes a link.
-const NEWS_TEMPLATES = [
-  '今週「{title}」の投稿があったの見た！？チェックしてね！',
-  '今週は「{title}」を要チェックだよ！もう見た？',
-  '「{title}」、もうチェックした？今週のおすすめだよ！',
-  'ねえねえ、今週「{title}」の投稿が出てるよ！見にいこう！',
-  '今週の注目は「{title}」！ちょっとのぞいてみない？',
-]
-
 const MAX_TITLE_CHARS = 40
 
 function pickRandom(list) {
@@ -155,7 +126,7 @@ function shortenTitle(title) {
 }
 
 const newsSettingsKey = (props) =>
-  JSON.stringify([props.news_category_id, props.news_tag, props.news_days, props.news_chance, props.community_base_url])
+  JSON.stringify([props.news_category_id, props.news_tag, props.news_days, props.news_recent_percent, props.community_base_url])
 
 // The API exposes no per-category language, so "Japanese categories" is a
 // snapshot (2026-10-20) of each Japanese top-level section followed by all of
@@ -202,36 +173,151 @@ function isJapaneseTopic(topic, excluded) {
   return JAPANESE_CATEGORY_IDS.has(id) || JAPANESE_CHARS.test(topic.categoryName || '')
 }
 
-// Resolves to { title, href } for a random post from the last `news_days` days
-// in the Japanese categories minus any excluded categories, or null (nothing recent,
-// connector error, or timeout).
-function fetchRecentPost(props, timeoutMs = 2500) {
-  const days = Math.min(Math.max(parseInt(props.news_days, 10) || 7, 1), 60)
+// Resolves to a snapshot of the viewer, or null when the SDK is missing, the
+// lookup fails or times out (then neither a login prompt nor personalisation
+// is shown). Guests come back as { guest: true }. Only public profile fields
+// are kept, and nothing here is sent anywhere — it only shapes the greeting.
+function getViewer(timeoutMs = 1500) {
+  const web = window.ChWebSdk
+  if (!web?.Context?.User || typeof web.onReady !== 'function') return Promise.resolve(null)
+
+  const lookup = new Promise((resolve) => {
+    web.onReady(async () => {
+      try {
+        const me = await web.Context.User()
+        if (!me) return resolve(null)
+        if (me.userId === null || me.userId === undefined) return resolve({ guest: true })
+        resolve({
+          guest: false,
+          name: me.username || null,
+          rank: me.rank?.name || '',
+          badges: (Array.isArray(me.badges) ? me.badges : []).map((b) => b && b.title).filter(Boolean),
+          topics: Number(me.topics) || 0,
+          replies: Number(me.replies) || 0,
+          points: Number(me.points) || 0,
+          joinDate: me.joinDate || '',
+          fields: (Array.isArray(me.profileFields) ? me.profileFields : [])
+            .filter((f) => f && f.visibility === 1 && typeof f.value === 'string' && f.value.trim())
+            .map((f) => ({ title: String(f.title || ''), value: f.value.trim() })),
+        })
+      } catch {
+        resolve(null)
+      }
+    })
+  })
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs))
+  return Promise.race([lookup, timeout])
+}
+
+// Short lines for visitors who are not signed in (a recommended post follows).
+const GUEST_LEADS = [
+  'ログインすると、あなたに合わせたメッセージをお届けできるよ！ぜひログインしてね。',
+  'ログインして、コミュニティの仲間とつながろう！',
+  'ログインすると、投稿やコメントもできて、もっと楽しくなるよ！',
+  'まだログインしていないみたい。ログインして、あなたにぴったりの情報を見つけよう！',
+  'ログインすると、バッジやランクも集められるよ。ぜひログインしてね！',
+]
+
+// Conversational lines quoting a post; "{title}" becomes a link.
+const RECENT_TEMPLATES = [
+  '最近「{title}」の投稿があったの見た！？チェックしてね！',
+  '最近は「{title}」を要チェックだよ！もう見た？',
+  '「{title}」、もうチェックした？最近のおすすめだよ！',
+  'ねえねえ、「{title}」の投稿が出てるよ！見にいこう！',
+  '最近の注目は「{title}」！ちょっとのぞいてみない？',
+]
+
+const OLDER_TEMPLATES = [
+  '「{title}」、もう読んだ？今でも役に立つおすすめ記事だよ！',
+  'こんな記事もあるよ！「{title}」、のぞいてみない？',
+  '見逃していない？「{title}」はおすすめの一本だよ！',
+  '「{title}」、知ってる？コミュニティの人気どころだよ！',
+  'ちょっと前の記事だけど「{title}」もおすすめ！チェックしてね！',
+]
+
+const ORG_FIELD = /会社|企業|組織|所属|company|organi[sz]ation/i
+const ROLE_FIELD = /役職|職種|役割|担当|role|job|title/i
+
+// Builds a personalised opening line from the viewer's rank, badges, activity,
+// tenure and public profile fields; null when nothing usable is known.
+function personalLead(v) {
+  const c = []
+  const org = v.fields.find((f) => ORG_FIELD.test(f.title))
+  const role = v.fields.find((f) => ROLE_FIELD.test(f.title) && !ORG_FIELD.test(f.title))
+  if (org) c.push(`${org.value}での実践、きっとコミュニティの仲間の参考になるよ！`)
+  if (role) c.push(`${role.value}のあなたに役立つ話題、探してみよう！`)
+  if (v.rank) c.push(`ランク「${v.rank}」、さすがだね！`)
+  if (v.badges.length) c.push(`バッジ「${pickRandom(v.badges)}」を持ってるあなたなら、きっと楽しめるよ！`)
+  if (v.replies > 0) c.push(`これまで${v.replies}件の返信、ありがとう！`)
+  if (v.topics > 0) c.push(`${v.topics}件の投稿、いつも助かってるよ！`)
+  if (v.points > 0) c.push(`いま${v.points}ポイント！この調子でいこう！`)
+  const joined = new Date(v.joinDate).getTime()
+  if (Number.isFinite(joined)) {
+    const days = Math.floor((Date.now() - joined) / 86400000)
+    if (days < 30) c.push(`ようこそ！参加してまだ${Math.max(days, 0)}日、まずは気になる記事から見てみよう！`)
+    else if (days >= 365) c.push(`参加して${Math.floor(days / 365)}年以上、いつもありがとう！`)
+  }
+  if (!v.topics && !v.replies) c.push('見るだけでも大歓迎！気になったらリアクションしてみてね。')
+  return c.length ? pickRandom(c) : null
+}
+
+const FETCH_PAGES = 5 // 5 pages x 100 posts, newest first
+
+// Resolves to a recommended post { title, href, recent } or null (no posts,
+// connector error, or timeout). A random post is drawn from the posts of the
+// last `news_days` days with probability `news_recent_percent`%, otherwise from
+// all older posts; an empty pool falls back to the other one.
+function fetchRecommendedPost(props, timeoutMs = 4500) {
+  const days = Math.min(Math.max(parseInt(props.news_days, 10) || 30, 1), 365)
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
+  const rawPct = Number(props.news_recent_percent)
+  const recentPct = Math.min(Math.max(Number.isFinite(rawPct) ? rawPct : 50, 0), 100)
   const excluded = excludedCategoryIds(props.news_category_id)
   const tags = splitList(props.news_tag).map((t) => t.toLowerCase())
 
   const lookup = (async () => {
     try {
       const wsdk = new window.WidgetServiceSDK()
-      const data = await wsdk.connectors.execute({ permalink: 'cc-recent-topics', method: 'GET' })
-      const recent = extractTopics(data).filter((t) => {
+      const pages = await Promise.all(
+        Array.from({ length: FETCH_PAGES }, (_, i) =>
+          wsdk.connectors
+            .execute({ permalink: 'cc-recent-topics', method: 'GET', queryParams: { page: String(i + 1) } })
+            .then(extractTopics)
+            .catch(() => [])
+        )
+      )
+      const seen = new Set()
+      const eligible = pages.flat().filter((t) => {
         if (!t || !t.title || t.trashed) return false
         if (t.status && t.status !== 'published') return false
-        if (new Date(t.createdAt || 0).getTime() < cutoff) return false
+        if (t.id !== undefined) {
+          if (seen.has(t.id)) return false
+          seen.add(t.id)
+        }
         if (!isJapaneseTopic(t, excluded)) return false
         if (!tags.length) return true
         const own = (Array.isArray(t.tags) ? t.tags : []).map((x) => String(x).toLowerCase())
         return tags.some((tag) => own.includes(tag))
       })
-      if (!recent.length) return null
-      const topic = pickRandom(recent)
+      const isRecent = (t) => new Date(t.createdAt || 0).getTime() >= cutoff
+      const recent = eligible.filter(isRecent)
+      const older = eligible.filter((t) => !isRecent(t))
+      const wantRecent = Math.random() * 100 < recentPct
+      let pool = wantRecent ? recent : older
+      let fromRecent = wantRecent
+      if (!pool.length) {
+        pool = wantRecent ? older : recent
+        fromRecent = !wantRecent
+      }
+      if (!pool.length) return null
+      const topic = pickRandom(pool)
       return {
         title: shortenTitle(topic.title),
         href: topicUrl(topic, props.community_base_url, topic.categoryId),
+        recent: fromRecent,
       }
     } catch (err) {
-      console.error('[greeting-banner] recent post lookup failed', err)
+      console.error('[greeting-banner] recommended post lookup failed', err)
       return null
     }
   })()
@@ -239,18 +325,17 @@ function fetchRecentPost(props, timeoutMs = 2500) {
   return Promise.race([lookup, timeout])
 }
 
-// Rolls whether this visit quotes a post (news_chance %) and, if so, fetches one.
-// Falls back to a plain time-of-day message in every other case.
-async function chooseContent(props) {
-  const chance = Math.min(Math.max(Number(props.news_chance) || 0, 0), 100)
-  if (Math.random() * 100 < chance) {
-    const post = await fetchRecentPost(props)
-    if (post) {
-      const [before, after] = pickRandom(NEWS_TEMPLATES).split('{title}')
-      return { before, after, post }
-    }
+// Always tries to recommend a post. Guests get a login prompt first; members
+// sometimes get a personalised opening line. Without a post it falls back to
+// that opening line (or a time-of-day message).
+async function chooseContent(props, viewer) {
+  const post = await fetchRecommendedPost(props)
+  const lead = viewer?.guest ? pickRandom(GUEST_LEADS) : viewer ? (Math.random() < 0.6 ? personalLead(viewer) : null) : null
+  if (post) {
+    const [before, after] = pickRandom(post.recent ? RECENT_TEMPLATES : OLDER_TEMPLATES).split('{title}')
+    return { before: (lead ? `${lead} ` : '') + before, after, post }
   }
-  return { before: pickMessage(), after: '', post: null }
+  return { before: lead || pickMessage(), after: '', post: null }
 }
 
 export async function init(sdk) {
@@ -266,11 +351,11 @@ export async function init(sdk) {
   const wantsName = (props) => props.show_user_name !== false
 
   let content = null
-  let name = null
-  let nameLookedUp = false
+  let viewer = null
 
   function renderText(props) {
     const nodes = []
+    const name = viewer && !viewer.guest ? viewer.name : null
     const prefix = wantsName(props) && name ? `${name}さん、` : ''
     nodes.push(document.createTextNode(prefix + content.before))
     if (content.post) {
@@ -296,13 +381,8 @@ export async function init(sdk) {
   const props = sdk.getProps()
   applyProps(props)
 
-  const [chosen, viewerName] = await Promise.all([
-    chooseContent(props),
-    wantsName(props) ? getViewerName() : Promise.resolve(null),
-  ])
-  content = chosen
-  name = viewerName
-  nameLookedUp = wantsName(props)
+  viewer = await getViewer()
+  content = await chooseContent(props, viewer)
   renderText(props)
   banner.classList.add('is-ready')
 
@@ -310,14 +390,10 @@ export async function init(sdk) {
 
   sdk.on('propsChanged', async (newProps) => {
     applyProps(newProps)
-    if (wantsName(newProps) && !nameLookedUp) {
-      name = await getViewerName()
-      nameLookedUp = true
-    }
     const key = newsSettingsKey(newProps)
     if (key !== lastNewsKey) {
       lastNewsKey = key
-      content = await chooseContent(newProps)
+      content = await chooseContent(newProps, viewer)
     }
     renderText(newProps)
   })

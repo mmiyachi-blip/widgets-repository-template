@@ -1,6 +1,6 @@
 {
   "title": "挨拶バナー(マスコット・一言メッセージ)",
-  "description": "マスコットの吹き出しに、時間帯とランダムで切り替わる一言メッセージを表示するヘッダーバナー",
+  "description": "マスコットの吹き出しに、おすすめ記事・ログイン案内・プロフィールに合わせた一言を表示するヘッダーバナー",
   "category": "Custom",
   "source": {
     "path": "dist",
@@ -47,22 +47,22 @@
       {
         "name": "news_days",
         "type": "number",
-        "label": "対象にする期間(日)",
-        "description": "この日数以内に投稿された記事だけを紹介します。該当がなければ通常のメッセージになります。",
+        "label": "「最近の記事」とみなす期間(日)",
+        "description": "この日数以内に投稿された記事を「最近の記事」として扱います。",
         "section": "news",
-        "defaultValue": 7,
+        "defaultValue": 30,
         "rules": {
           "minimum": 1,
-          "maximum": 60
+          "maximum": 365
         }
       },
       {
-        "name": "news_chance",
+        "name": "news_recent_percent",
         "type": "number",
-        "label": "投稿を紹介する確率(%)",
-        "description": "表示のたびにこの確率で投稿を紹介します。0で紹介なし、100で毎回(動作確認用)。",
+        "label": "最近の記事を選ぶ確率(%)",
+        "description": "おすすめ記事は毎回表示されます。この確率で「最近の記事(上の期間内)」から、残りの確率でそれより古い記事すべてから、ランダムに1本選びます。該当する記事がない側を選んだ場合は、もう一方から選びます。",
         "section": "news",
-        "defaultValue": 40,
+        "defaultValue": 50,
         "rules": {
           "minimum": 0,
           "maximum": 100
@@ -79,8 +79,8 @@
     "sections": [
       {
         "name": "news",
-        "label": "今週の投稿の紹介",
-        "description": "ロボットが、日本語カテゴリ(コミュニティ・ナレッジベース)に最近投稿された記事を会話調で紹介します。紹介しない回は通常のメッセージが表示されます。"
+        "label": "おすすめ記事の紹介",
+        "description": "ロボットが、日本語カテゴリ(コミュニティ・ナレッジベース)の記事を毎回1本、会話調でおすすめします。最近の記事とそれ以前の記事を、設定した確率で出し分けます。"
       }
     ]
   },
@@ -89,8 +89,8 @@
     "show_user_name": true,
     "news_category_id": "",
     "news_tag": "",
-    "news_days": 7,
-    "news_chance": 40,
-    "community_base_url": "https://communities.gainsight.com"
+    "news_days": 30,
+    "community_base_url": "https://communities.gainsight.com",
+    "news_recent_percent": 50
   }
 }
