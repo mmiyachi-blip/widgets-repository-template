@@ -241,10 +241,34 @@ const OLDER_TEMPLATES = [
 const ORG_FIELD = /会社|企業|組織|所属|company|organi[sz]ation/i
 const ROLE_FIELD = /役職|職種|役割|担当|role|job|title/i
 
+// Growth stages of the robot, unlocked by the viewer's points.
+const STAGE_NAMES = ['たまご', 'ひよっこ', 'ジュニア', 'エキスパート', 'マスター']
+const DEFAULT_THRESHOLDS = [30, 100, 300, 1000]
+
+function parseThresholds(raw) {
+  const nums = splitList(raw).map(Number)
+  const ok = nums.length === 4 && nums.every((n, i) => Number.isFinite(n) && n > 0 && (i === 0 || n > nums[i - 1]))
+  return ok ? nums : DEFAULT_THRESHOLDS
+}
+
+// { stage: 0..4, name, toNext } — toNext is null at the top stage.
+function growthInfo(points, raw) {
+  const t = parseThresholds(raw)
+  const p = Math.max(Number(points) || 0, 0)
+  let stage = 0
+  while (stage < t.length && p >= t[stage]) stage++
+  return { stage, name: STAGE_NAMES[stage], toNext: stage < t.length ? t[stage] - p : null }
+}
+
 // Builds a personalised opening line from the viewer's rank, badges, activity,
 // tenure and public profile fields; null when nothing usable is known.
-function personalLead(v) {
+function personalLead(v, growth) {
   const c = []
+  c.push(
+    growth.toNext === null
+      ? `ロボもついに最終進化「${growth.name}」！あなたのおかげだよ！`
+      : `あなたのポイントでロボが成長中！いまLv.${growth.stage + 1}「${growth.name}」、次の進化まであと${growth.toNext}ポイント！`
+  )
   const org = v.fields.find((f) => ORG_FIELD.test(f.title))
   const role = v.fields.find((f) => ROLE_FIELD.test(f.title) && !ORG_FIELD.test(f.title))
   if (org) c.push(`${org.value}での実践、きっとコミュニティの仲間の参考になるよ！`)
@@ -333,7 +357,7 @@ function fetchRecommendedPost(props, timeoutMs = 4500) {
 // that opening line (or a time-of-day message).
 async function chooseContent(props, viewer) {
   const post = await fetchRecommendedPost(props)
-  const lead = viewer?.guest ? pickRandom(GUEST_LEADS) : viewer ? (Math.random() < 0.6 ? personalLead(viewer) : null) : null
+  const lead = viewer?.guest ? pickRandom(GUEST_LEADS) : viewer ? (Math.random() < 0.6 ? personalLead(viewer, growthInfo(viewer.points, props.growth_points)) : null) : null
   if (post) {
     const [before, after] = pickRandom(post.recent ? RECENT_TEMPLATES : OLDER_TEMPLATES).split('{title}')
     return { before: (lead ? `${lead} ` : '') + before, after, post }
@@ -347,6 +371,8 @@ export async function init(sdk) {
   const banner = sdk.$('.greeting-banner')
   const bubbleText = sdk.$('.bubble-text')
   const faceParts = sdk.$('.mascot-face-parts')
+
+  const mascot = sdk.$('.mascot')
 
   faceParts.innerHTML = pickFace()
 
@@ -381,10 +407,18 @@ export async function init(sdk) {
     )
   }
 
+  function applyGrowth(props) {
+    const pts = viewer && !viewer.guest ? viewer.points : 0
+    const g = growthInfo(pts, props.growth_points)
+    mascot.className = `mascot stage-${g.stage}`
+    mascot.setAttribute('title', `Lv.${g.stage + 1}「${g.name}」${viewer && !viewer.guest ? `(${pts}pt)` : ''}`)
+  }
+
   const props = sdk.getProps()
   applyProps(props)
 
   viewer = await getViewer()
+  applyGrowth(props)
   content = await chooseContent(props, viewer)
   renderText(props)
   banner.classList.add('is-ready')
@@ -393,6 +427,7 @@ export async function init(sdk) {
 
   sdk.on('propsChanged', async (newProps) => {
     applyProps(newProps)
+    applyGrowth(newProps)
     const key = newsSettingsKey(newProps)
     if (key !== lastNewsKey) {
       lastNewsKey = key

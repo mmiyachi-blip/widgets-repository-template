@@ -99,6 +99,68 @@
     animation: spark-pulse 2.4s ease-in-out infinite;
   }
 
+
+  /* Growth: the robot evolves with the viewer's points (stage-0 .. stage-4). */
+  .mascot-body {
+    transform-origin: 50px 54px;
+    transition: transform 0.4s ease;
+  }
+
+  .stage-0 .mascot-body { transform: scale(0.72); }
+  .stage-1 .mascot-body { transform: scale(0.8); }
+  .stage-2 .mascot-body { transform: scale(0.88); }
+  .stage-3 .mascot-body { transform: scale(0.95); }
+  .stage-4 .mascot-body { transform: scale(1); }
+
+  .stage-0 .mascot-node { display: none; }
+  .stage-0 .mascot-spark, .stage-1 .mascot-spark { display: none; }
+
+  .mascot-x3, .mascot-x4 { display: none; }
+  .stage-3 .mascot-x3, .stage-4 .mascot-x3 { display: inline; }
+  .stage-4 .mascot-x4 { display: inline; }
+  .stage-4 .mascot-antenna-line, .stage-4 .mascot-antenna-dot { display: none; }
+
+
+  /* Limbs: arms from Lv.2, legs from Lv.3, hands/feet and a wave at the top. */
+  .mascot-limb {
+    fill: none;
+    stroke: var(--accent-b, #7B3BC4);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mascot-hand { fill: var(--accent-b, #7B3BC4); }
+
+  .limb-arm-s, .limb-arm-l, .limb-leg-s, .limb-leg-l { display: none; }
+  .stage-1 .limb-arm-s, .stage-2 .limb-arm-s { display: inline; }
+  .stage-3 .limb-arm-l, .stage-4 .limb-arm-l { display: inline; }
+  .stage-2 .limb-leg-s { display: inline; }
+  .stage-3 .limb-leg-l, .stage-4 .limb-leg-l { display: inline; }
+
+  .stage-4 .limb-wave {
+    transform-origin: 81px 64px;
+    animation: arm-wave 2.2s ease-in-out infinite;
+  }
+
+  @keyframes arm-wave {
+    0%, 55%, 100% { transform: rotate(0deg); }
+    65% { transform: rotate(-28deg); }
+    75% { transform: rotate(8deg); }
+    85% { transform: rotate(-24deg); }
+  }
+
+  .mascot-aura {
+    fill: none;
+    stroke: var(--accent-a, #4F8EF7);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
+    opacity: 0.8;
+  }
+
+  .mascot-crown { fill: #F5B82E; stroke: #D9961A; stroke-width: 1.2; stroke-linejoin: round; }
+  .stage-4 .mascot-ring { stroke: url(#goldGrad); }
+
   .bubble {
     position: relative;
     flex: 1 1 auto;
@@ -168,7 +230,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .is-ready .mascot, .is-ready .bubble, .mascot-spark {
+    .is-ready .mascot, .is-ready .bubble, .mascot-spark, .limb-wave {
       animation: none;
     }
   }
@@ -197,15 +259,46 @@
           <stop class="grad-a" offset="0%" />
           <stop class="grad-b" offset="100%" />
         </linearGradient>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFD76A" />
+          <stop offset="100%" stop-color="#E8A317" />
+        </linearGradient>
       </defs>
-      <circle cx="50" cy="54" r="33" fill="none" stroke="url(#ringGrad)" stroke-width="4" />
-      <circle class="mascot-face" cx="50" cy="54" r="25" />
-      <g class="mascot-face-parts"></g>
-      <line class="mascot-antenna-line" x1="50" y1="18" x2="50" y2="27" />
-      <circle class="mascot-antenna-dot" cx="50" cy="15" r="3.5" />
-      <circle class="mascot-node" cx="19" cy="54" r="3" />
-      <circle class="mascot-node" cx="81" cy="54" r="3" />
-      <path class="mascot-spark" d="M79 16 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6 z" />
+      <g class="mascot-body">
+        <g class="limb-arm-s">
+          <path class="mascot-limb" d="M19 64 L11 70" />
+          <path class="mascot-limb" d="M81 64 L89 70" />
+        </g>
+        <g class="limb-arm-l">
+          <path class="mascot-limb" d="M19 64 Q9 66 6 77" />
+          <circle class="mascot-hand" cx="6" cy="78.5" r="3.4" />
+          <g class="limb-wave">
+            <path class="mascot-limb" d="M81 64 Q91 66 94 77" />
+            <circle class="mascot-hand" cx="94" cy="78.5" r="3.4" />
+          </g>
+        </g>
+        <g class="limb-leg-s">
+          <path class="mascot-limb" d="M42 86 L42 92" />
+          <path class="mascot-limb" d="M58 86 L58 92" />
+        </g>
+        <g class="limb-leg-l">
+          <path class="mascot-limb" d="M42 86 L42 94" />
+          <path class="mascot-limb" d="M58 86 L58 94" />
+          <ellipse class="mascot-hand" cx="39.5" cy="96" rx="5" ry="2.8" />
+          <ellipse class="mascot-hand" cx="60.5" cy="96" rx="5" ry="2.8" />
+        </g>
+        <circle class="mascot-x3 mascot-aura" cx="50" cy="54" r="41" />
+        <circle class="mascot-ring" cx="50" cy="54" r="33" fill="none" stroke="url(#ringGrad)" stroke-width="4" />
+        <circle class="mascot-face" cx="50" cy="54" r="25" />
+        <g class="mascot-face-parts"></g>
+        <line class="mascot-antenna-line" x1="50" y1="18" x2="50" y2="27" />
+        <circle class="mascot-antenna-dot" cx="50" cy="15" r="3.5" />
+        <circle class="mascot-node" cx="19" cy="54" r="3" />
+        <circle class="mascot-node" cx="81" cy="54" r="3" />
+        <path class="mascot-spark" d="M79 16 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6 z" />
+        <path class="mascot-x3 mascot-spark" d="M17 20 l2 4.8 4.8 2 -4.8 2 -2 4.8 -2 -4.8 -4.8 -2 4.8 -2 z" />
+        <path class="mascot-x4 mascot-crown" d="M39 22 L40 10 L45 16 L50 8 L55 16 L60 10 L61 22 Z" />
+      </g>
     </svg>
   </div>
   <div class="bubble">

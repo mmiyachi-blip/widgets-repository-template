@@ -3474,7 +3474,7 @@
     },
     {
       "title": "挨拶バナー(マスコット・一言メッセージ)",
-      "description": "マスコットの吹き出しに、おすすめ記事・ログイン案内・プロフィールに合わせた一言を表示するヘッダーバナー",
+      "description": "マスコットの吹き出しに、おすすめ記事・ログイン案内・プロフィールに合わせた一言を表示し、保有ポイントでロボが成長するヘッダーバナー",
       "category": "Custom",
       "source": {
         "path": "widgets/greeting-banner/dist",
@@ -3501,6 +3501,13 @@
             "label": "ログイン中のユーザー名を表示する",
             "description": "オンにすると、メッセージの前に「○○さん、」とコミュニティの表示名が付きます。ゲストの場合は表示されません。",
             "defaultValue": true
+          },
+          {
+            "name": "growth_points",
+            "type": "text",
+            "label": "ロボが進化するポイント(4段階)",
+            "description": "保有ポイントがこの値に達するたびにロボが成長します(小さい順にカンマ区切りで4つ。例: 30,100,300,1000)。未ログインは最初の段階です。",
+            "defaultValue": "30,100,300,1000"
           },
           {
             "name": "news_category_id",
@@ -3565,7 +3572,8 @@
         "news_tag": "",
         "news_days": 30,
         "community_base_url": "https://communities.gainsight.com",
-        "news_recent_percent": 50
+        "news_recent_percent": 50,
+        "growth_points": "30,100,300,1000"
       },
       "type": "greeting-banner"
     },
