@@ -186,7 +186,10 @@ function getViewer(timeoutMs = 1500) {
       try {
         const me = await web.Context.User()
         if (!me) return resolve(null)
-        if (me.userId === null || me.userId === undefined) return resolve({ guest: true })
+        // Same test the original name lookup used: only an explicit null id (or
+        // the "guest" projection) is a guest; a missing id field is not.
+        if (me.userId === null || me.username === 'guest' || me.mainRole === 'roles.guest') return resolve({ guest: true })
+        if (!me.username) return resolve(null)
         resolve({
           guest: false,
           name: me.username || null,
