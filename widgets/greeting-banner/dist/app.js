@@ -183,8 +183,8 @@ function splitList(raw) {
   return String(raw || '').split(/[,、，\s]+/).map((v) => v.trim()).filter(Boolean)
 }
 
-// Optional narrowing from settings: a section id stands for the whole section.
-function narrowedCategoryIds(raw) {
+// Optional exclusion from settings: a section id stands for the whole section.
+function excludedCategoryIds(raw) {
   const ids = splitList(raw)
   if (!ids.length) return null
   const out = new Set()
@@ -195,20 +195,20 @@ function narrowedCategoryIds(raw) {
   return out
 }
 
-function isJapaneseTopic(topic, narrowed) {
+function isJapaneseTopic(topic, excluded) {
   const id = String(topic.categoryId ?? '')
   if (!id) return false
-  if (narrowed) return narrowed.has(id)
+  if (excluded && excluded.has(id)) return false
   return JAPANESE_CATEGORY_IDS.has(id) || JAPANESE_CHARS.test(topic.categoryName || '')
 }
 
 // Resolves to { title, href } for a random post from the last `news_days` days
-// in the Japanese categories (or the narrowed set), or null (nothing recent,
+// in the Japanese categories minus any excluded categories, or null (nothing recent,
 // connector error, or timeout).
 function fetchRecentPost(props, timeoutMs = 2500) {
   const days = Math.min(Math.max(parseInt(props.news_days, 10) || 7, 1), 60)
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-  const narrowed = narrowedCategoryIds(props.news_category_id)
+  const excluded = excludedCategoryIds(props.news_category_id)
   const tags = splitList(props.news_tag).map((t) => t.toLowerCase())
 
   const lookup = (async () => {
@@ -219,7 +219,7 @@ function fetchRecentPost(props, timeoutMs = 2500) {
         if (!t || !t.title || t.trashed) return false
         if (t.status && t.status !== 'published') return false
         if (new Date(t.createdAt || 0).getTime() < cutoff) return false
-        if (!isJapaneseTopic(t, narrowed)) return false
+        if (!isJapaneseTopic(t, excluded)) return false
         if (!tags.length) return true
         const own = (Array.isArray(t.tags) ? t.tags : []).map((x) => String(x).toLowerCase())
         return tags.some((tag) => own.includes(tag))
