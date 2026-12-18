@@ -233,6 +233,12 @@
   .uc-guide ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .uc-guide li { display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 4px solid var(--eb); font-size: .9375rem; line-height: 1.7; }
   .uc-guide li b { font-weight: 700; }
+  .uc-choices { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+  .uc-choice { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; row-gap: 4px; align-items: center; text-align: left; text-decoration: none; color: var(--deep); background: #fff; border: 2px solid var(--eb); border-radius: 20px; padding: 22px 26px; cursor: pointer; transition: background .15s, box-shadow .15s; }
+  .uc-choice:hover { background: var(--eb-50); box-shadow: 0 6px 18px rgba(36,104,237,.15); }
+  .uc-choice-no { grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--eb); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .uc-choice-t { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
+  .uc-choice-d { font-size: .875rem; line-height: 1.7; color: var(--deep-700); }
   .uc-noprompt { background: var(--eb-50); border-left: 4px solid var(--eb); border-radius: 12px; padding: 14px 18px; font-weight: 600; line-height: 1.8; }
   .uc-hint { color: var(--muted); font-size: .8125rem; line-height: 1.7; }
   .uc-note--light { background: var(--eb-50); color: var(--deep); max-width: none; margin: 0; }

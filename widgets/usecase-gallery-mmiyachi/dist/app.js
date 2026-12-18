@@ -493,21 +493,15 @@ export function mount({ $, props, cases, syncHash, submit }) {
   function renderSubmit() {
     const view = $('.uc-submit-view')
     if (step === 'purpose') {
-      // 目的カテゴリ(複数選択可)。AI活用を含む → 入力画面 / 含まない → 事例取材登録フォーム
-      view.innerHTML = head('事例投稿リクエスト', 'まずは、事例にしたいユースケースの目的を選んでください。') + `
+      // 2択: ①AIのSkill/プロンプト事例を投稿(入力画面へ) / ②事例取材依頼フォーム(Googleフォーム)へ直接遷移
+      const formUrl = esc(cfg.interview_form_url || DEFAULT_INTERVIEW_FORM_URL)
+      view.innerHTML = head('事例投稿リクエスト', 'まずは、投稿の方法を選んでください。') + `
         <div class="uc-inner"><div class="uc-form">${steps()}
-          <div class="uc-guide">
-            <p class="uc-guide-lead">まずは事例となるユースケースの目的を選択してください</p>
-            <ul>
-              <li><b>「AI活用」が含まれている場合</b><span>プロンプト / Skill の入力画面に進みます。事例として登録してください。</span></li>
-              <li><b>「AI活用」以外の場合</b><span>Gainsight からインタビュー形式で記事化します。インタビュー取材の登録フォームに進みます。フォームに登録後、Gainsight よりご連絡いたします。</span></li>
-            </ul>
+          <div class="uc-choices">
+            <button type="button" class="uc-choice" data-choose="ai"><span class="uc-choice-no">1</span><span class="uc-choice-t">AIのSkill/プロンプト事例を投稿する</span><span class="uc-choice-d">プロンプト / Skill の入力画面に進みます。内容を入力して、事例として登録してください。</span></button>
+            <a class="uc-choice" href="${formUrl}" target="_blank" rel="noopener noreferrer"><span class="uc-choice-no">2</span><span class="uc-choice-t">事例取材依頼フォームへ登録する</span><span class="uc-choice-d">AI活用以外のユースケースは、Gainsight からインタビュー形式で記事化します。取材依頼フォーム(Googleフォーム)が開きます。登録後、Gainsight よりご連絡いたします。</span></a>
           </div>
-          <section class="uc-fs"><h3>目的カテゴリ<span class="uc-req-note">(複数選択可)</span></h3>
-            <div class="uc-chips">${pick('purpose')}</div>
-          </section>
-          <p class="uc-err" role="alert" hidden></p>
-          <div class="uc-actions"><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>キャンセル</button><button type="button" class="uc-btn uc-btn--primary" data-next>次へ</button></div>
+          <div class="uc-actions"><button type="button" class="uc-btn uc-btn--ghost-dark" data-cancel>キャンセル</button></div>
         </div></div>`
       return
     }
@@ -677,6 +671,7 @@ export function mount({ $, props, cases, syncHash, submit }) {
       if (!form.purpose.size) showErr('目的カテゴリを1つ以上選んでください。')
       else { step = form.purpose.has('AI活用') ? 'input' : 'interview'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     }
+    else if (d.choose === 'ai') { form.purpose = new Set(['AI活用']); step = 'input'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (d.backpurpose !== undefined) { collect(); step = 'purpose'; renderSubmit(); $('.uc').scrollIntoView?.({ block: 'start' }) }
     else if (d.axis) { const s = state.sel[d.axis]; s.has(d.v) ? s.delete(d.v) : s.add(d.v); state.page = 1; writeHash(); render() }
     else if (d.more) { state.expanded.has(d.more) ? state.expanded.delete(d.more) : state.expanded.add(d.more); renderFilters() }
