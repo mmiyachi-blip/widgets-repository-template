@@ -239,6 +239,14 @@
   .uc-choice-no { grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--eb); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .uc-choice-t { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
   .uc-choice-d { font-size: .875rem; line-height: 1.7; color: var(--deep-700); }
+  .uc-skel { pointer-events: none; }
+  .uc-skel-img { height: 160px; background: var(--bone); }
+  .uc-skel-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .uc-skel-body i { display: block; height: 14px; border-radius: 7px; background: var(--bone); }
+  .uc-skel-body i.s { width: 55%; }
+  .uc-skel-img, .uc-skel-body i { animation: uc-pulse 1.2s ease-in-out infinite; }
+  @keyframes uc-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .uc-skel-img, .uc-skel-body i { animation: none; } }
   .uc-noprompt { background: var(--eb-50); border-left: 4px solid var(--eb); border-radius: 12px; padding: 14px 18px; font-weight: 600; line-height: 1.8; }
   .uc-hint { color: var(--muted); font-size: .8125rem; line-height: 1.7; }
   .uc-note--light { background: var(--eb-50); color: var(--deep); max-width: none; margin: 0; }

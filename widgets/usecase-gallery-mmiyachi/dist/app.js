@@ -139,6 +139,21 @@ async function loadCases(props) {
   return list
 }
 
+/* ---- 一覧のキャッシュ(stale-while-revalidate): 前回の取得結果で先に描画し、裏で最新を取り直す ---- */
+const CACHE_VER = 1 // 事例データの形を変えたら上げる(古いキャッシュを捨てる)
+const CACHE_TTL = 7 * 864e5
+const cacheKey = (props) => `usecase-gallery:cases:v${CACHE_VER}:${Number(props.category_id) || 0}`
+function readCache(props) {
+  try {
+    const o = JSON.parse(localStorage.getItem(cacheKey(props)) || 'null')
+    if (o && Array.isArray(o.list) && o.list.length && Date.now() - o.t < CACHE_TTL) return o.list
+  } catch (e) { /* ignore */ }
+  return null
+}
+function writeCache(props, list) {
+  try { localStorage.setItem(cacheKey(props), JSON.stringify({ t: Date.now(), list })) } catch (e) { /* 容量超過などは無視 */ }
+}
+
 /* ============ 投稿テンプレート: フォーム入力 → 事例 → CC記事(HTML)へ変換 ============ */
 export function formToCase(f) {
   const ai = f.purpose.has('AI活用')
@@ -184,12 +199,12 @@ export function buildArticle(c) {
   }
 }
 
-export function mount({ $, props, cases, syncHash, submit }) {
+export function mount({ $, props, cases, syncHash, submit, loading = false }) {
   const state = {
     sel: { purpose: new Set(), product: new Set(), feature: new Set() },
     q: '', page: 1, caseId: null, view: 'list', expanded: new Set(), accOpen: new Set(['purpose', 'product']), facetQ: { purpose: '', product: '', feature: '' },
   }
-  const byId = new Map(cases.map((c) => [c.id, c]))
+  let byId = new Map(cases.map((c) => [c.id, c]))
   const authorOf = (c) => c.author
   let viewing = null
   // 「いいね!👍」ボタン。CC標準のいいねとして数える。押した状態は、取得できなければ端末内にも保存する。
@@ -344,10 +359,17 @@ export function mount({ $, props, cases, syncHash, submit }) {
       ? `<a class="uc-card" href="${esc(c.url)}">${inner}</a>`
       : `<button type="button" class="uc-card" data-case="${esc(c.id)}">${inner}</button>`
   }
+  // 取得中は、カードの形をした仮表示(スケルトン)を出す
+  function renderLoading() {
+    $('.uc-status').innerHTML = '<span class="count">事例を読み込んでいます…</span>'
+    $('.uc-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="uc-card uc-skel" aria-hidden="true"><div class="uc-skel-img"></div><div class="uc-skel-body"><i></i><i></i><i class="s"></i></div></div>').join('')
+    $('.uc-pager').innerHTML = ''
+  }
   function renderGrid() {
     const list = filtered()
     const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE))
     state.page = Math.min(state.page, pages)
+    if (loading && !cases.length) { renderLoading(); return }
     renderStatus(list.length)
     $('.uc-grid').innerHTML = list.length ? list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE).map(cardHtml).join('') : `<div class="uc-empty" style="grid-column:1/-1">${cases.loadError ? `事例を取得できませんでした。(${esc(cases.loadError)})` : '条件に合う事例がありません。条件を減らしてみてください。'}</div>`
     $('.uc-pager').innerHTML = pages > 1
@@ -731,15 +753,33 @@ export function mount({ $, props, cases, syncHash, submit }) {
   readHash()
   render()
 
-  return { setProps: applyProps, destroy() { clearTimeout(timer); if (syncHash) window.removeEventListener('hashchange', onHash) } }
+  // 事例データが届いたら差し替えて再描画する(入力中の投稿画面は壊さない)
+  function setCases(next) {
+    cases = next
+    loading = false
+    byId = new Map(cases.map((c) => [c.id, c]))
+    if (state.view === 'submit') return
+    readHash()
+    render()
+  }
+
+  return { setProps: applyProps, setCases, destroy() { clearTimeout(timer); if (syncHash) window.removeEventListener('hashchange', onHash) } }
 }
 
 export async function init(sdk) {
   await sdk.whenReady()
   const props = sdk.getProps()
-  const cases = await loadCases(props)
   const submit = { permalink: props.submit_connector || 'usecase-submit-mmiyachi', sending: false }
-  const view = mount({ $: (s) => sdk.$(s), props, cases, syncHash: true, submit })
+  // 前回の結果があればそれで先に描画し、なければスケルトンを出して、取得は裏で進める
+  const cached = readCache(props)
+  const view = mount({ $: (s) => sdk.$(s), props, cases: cached || [], syncHash: true, submit, loading: !cached })
+  loadCases(props).then((fresh) => {
+    if (fresh.loadError) { if (!cached) view.setCases(fresh); return } // 失敗時、キャッシュ表示中はそのまま残す
+    const json = JSON.stringify(fresh)
+    if (cached && json === JSON.stringify(cached)) return // 変化なし: 再描画しない
+    writeCache(props, fresh)
+    view.setCases(fresh)
+  })
   sdk.on('propsChanged', () => view.setProps(sdk.getProps()))
   sdk.on('destroy', () => view.destroy())
 }
