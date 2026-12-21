@@ -794,35 +794,29 @@ summary:hover{text-decoration:underline}
 .gjcp-bc a{color:inherit;text-decoration:none}
 .gjcp-bc a:hover{text-decoration:underline}
 .gjcp-bc li:last-child a{pointer-events:none}
-/* floating translucent side menu */
-.gjcp-side{position:fixed;left:14px;top:50%;z-index:20;transform:translate(-14px,-50%);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
-.gjcp-side.is-visible{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
-.gjcp-side ul{list-style:none;margin:0;padding:8px;display:grid;gap:4px;border-radius:26px;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 34px rgba(13,37,56,.14),inset 0 1px 0 rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
-.gjcp-side a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:18px;color:var(--ink,#0D2538);font-size:.82rem;font-weight:600;line-height:1.3;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
-.gjcp-side a:hover{background:rgba(36,104,237,.1)}
-.gjcp-side a[aria-current="page"]{background:rgba(36,104,237,.16);color:var(--blue,#2468ED)}
-.gjcp-side-icon{width:22px;height:22px;flex:none}
-.gjcp-side-short{display:none}
-/* narrower screens: icon rail that expands on hover / focus */
-@media(max-width:1599px) and (min-width:761px){
-  .gjcp-side-label{max-width:0;overflow:hidden;opacity:0;transition:max-width .3s ease,opacity .2s ease}
-  .gjcp-side:hover .gjcp-side-label,.gjcp-side:focus-within .gjcp-side-label{max-width:180px;opacity:1}
-  .gjcp-side a{gap:0}
-  .gjcp-side:hover a,.gjcp-side:focus-within a{gap:10px}
+/* top-right translucent menu (static, scrolls with the page) */
+.gjcp-menubar{position:relative;z-index:5;height:0;display:flex;justify-content:flex-end;pointer-events:none}
+.gjcp-menu{margin-top:16px;pointer-events:auto}
+.gjcp-menu ul{list-style:none;margin:0;padding:6px;display:flex;gap:2px;border-radius:999px;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 28px rgba(13,37,56,.13),inset 0 1px 0 rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.gjcp-menu a{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border-radius:999px;color:var(--ink,#0D2538);font-size:.84rem;font-weight:600;line-height:1.3;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+.gjcp-menu a:hover{background:rgba(36,104,237,.1)}
+.gjcp-menu a[aria-current="page"]{background:rgba(36,104,237,.16);color:var(--blue,#2468ED)}
+.gjcp-menu-icon{width:18px;height:18px;flex:none}
+.gjcp-menu-short{display:none}
+@media(max-width:1000px) and (min-width:761px){
+  .gjcp-menu a{padding:6px 11px;font-size:.8rem}
+  .gjcp-menu-icon{display:none}
 }
-/* phones: bottom floating bar */
+/* phones: menu sits in the flow right under the breadcrumb */
 @media(max-width:760px){
-  .gjcp-side{left:50%;top:auto;bottom:12px;width:min(440px,calc(100% - 20px));transform:translate(-50%,24px)}
-  .gjcp-side.is-visible{transform:translate(-50%,0)}
-  .gjcp-side ul{grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:6px;border-radius:24px}
-  .gjcp-side a{flex-direction:column;gap:2px;padding:6px 2px;min-height:50px;font-size:.66rem;border-radius:18px;text-align:center}
-  .gjcp-side-icon{width:20px;height:20px}
-  .gjcp-side-label{display:none}
-  .gjcp-side-short{display:block}
-  .gjcp [data-anchor-target]{scroll-margin-top:20px}
-  .gjcp footer{padding-bottom:84px}
+  .gjcp-menubar{height:auto;display:block;padding:12px 0 0;background:linear-gradient(#fff,#fff0)}
+  .gjcp-menu{margin:0}
+  .gjcp-menu ul{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:5px;border-radius:22px;background:rgba(233,244,255,.9)}
+  .gjcp-menu a{flex-direction:column;gap:2px;padding:6px 2px;min-height:50px;font-size:.68rem;border-radius:17px;text-align:center}
+  .gjcp-menu-icon{display:block;width:20px;height:20px}
+  .gjcp-menu-label{display:none}
+  .gjcp-menu-short{display:block}
 }
-@media(prefers-reduced-motion:reduce){.gjcp-side,.gjcp-side-label{transition:none}}
 .gjcp-page[hidden]{display:none}
 link[rel="preload"]{display:none}
 

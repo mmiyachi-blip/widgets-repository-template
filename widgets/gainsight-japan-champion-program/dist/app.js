@@ -46,9 +46,9 @@ export async function init(sdk) {
 <li><a href="#" data-route="home" aria-current="page">${esc(label)}</a></li>
 </ol></nav>`
     const side = props.show_side_menu === false ? '' : `
-<nav class="gjcp-side is-visible" aria-label="プログラムメニュー"><ul>
-${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label}"><svg class="gjcp-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg><span class="gjcp-side-label">${i.label}</span><span class="gjcp-side-short">${i.short}</span></a></li>`).join('')}
-</ul></nav>`
+<div class="gjcp-menubar wrap"><nav class="gjcp-menu" aria-label="プログラムメニュー"><ul>
+${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label}"><svg class="gjcp-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg><span class="gjcp-menu-label">${i.label}</span><span class="gjcp-menu-short">${i.short}</span></a></li>`).join('')}
+</ul></nav></div>`
     const footer = props.show_footer === false ? '' : `
 <footer><div class="wrap footer-inner">
 <a class="brand" href="#" data-route="home" aria-label="Gainsight Japan Champion Program トップ"><img src="${wordmarkWhite}" alt="Gainsight"></a>
@@ -62,7 +62,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   }
 
   function markNav() {
-    root.querySelectorAll('.gjcp-side a[data-route]').forEach((a) => {
+    root.querySelectorAll('.gjcp-menu a[data-route]').forEach((a) => {
       if (a.dataset.route === navKey(route)) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
     })
@@ -247,16 +247,9 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   })
 
   // ---------- mount ----------
-  let sideObserver
   function mount() {
-    sideObserver?.disconnect()
     root.innerHTML = shellHtml()
     render(route, null, { keepScroll: true })
-    const side = root.querySelector('.gjcp-side')
-    if (side && 'IntersectionObserver' in window) {
-      sideObserver = new IntersectionObserver(([e]) => side.classList.toggle('is-visible', e.isIntersecting), { threshold: 0 })
-      sideObserver.observe(root.querySelector('#gjcp-main'))
-    }
   }
 
   route = VALID_PAGES.includes(props.initial_page) ? props.initial_page : 'home'
@@ -270,7 +263,6 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   })
 
   sdk.on('destroy', () => {
-    sideObserver?.disconnect()
     cleanups.forEach((fn) => fn())
     cleanups = []
   })
