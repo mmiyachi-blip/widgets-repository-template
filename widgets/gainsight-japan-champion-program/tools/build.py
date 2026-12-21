@@ -194,7 +194,13 @@ _m = _re.search(r'<div class="status-card">.*?</div>', _j, _re.S)
 assert _m
 _j = _j.replace(_m.group(0), '<div class="status-card apply-box"><h3>自薦・他薦を随時受け付けています</h3>' + _cta("APPLY") + '</div>', 1)
 _j = _j.rstrip("\n") + '\n<section class="block apply-bottom"><div class="wrap">' + _cta("READY TO JOIN?") + '</div></section>\n'
+_h='<a href="#" data-anchor="recruitment">応募・推薦方法</a>\n</nav>'
+assert _h in _j
+_j=_j.replace(_h,_h+'\n<p class="hero-apply"><a class="pill" href="#" data-route="apply">お申し込みはこちら</a></p>',1)
 pages["join"] = _j
+_sc='<p class="selection-cta"><a class="pill" href="#" data-route="apply">'
+assert _sc in pages["champions"]
+pages["champions"]=pages["champions"].replace(_sc,'<p class="selection-cta"><a class="pill" href="#" data-route="join">',1)
 profile_pages, profiles = {}, {}
 for m in MEMBERS:
     k = f"{m['level']}-{m['slug']}"
@@ -241,6 +247,7 @@ css += """
 .gjcp .apply-cta-sub{font-size:.95rem;opacity:.9}
 .gjcp .apply-cta-arrow{position:absolute;right:30px;top:50%;transform:translateY(-50%);font-size:2.2rem;font-weight:700}
 .gjcp .apply-bottom .apply-cta{margin-top:0}
+.gjcp .hero-apply{margin:26px 0 0}
 @media(max-width:640px){.gjcp .apply-cta-main{font-size:1.35rem}.gjcp .apply-cta{padding:26px 44px 26px 20px}.gjcp .apply-cta-arrow{right:16px;font-size:1.6rem}}
 /* ---- resume-style profile ---- */
 .gjcp .photo-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.4rem;color:#8a93a6;background:#eef0f5}
