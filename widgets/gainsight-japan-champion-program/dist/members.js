@@ -21,16 +21,23 @@ export function parseMember(item) {
   const photo = safeImg(rootEl.querySelector('img')?.getAttribute('src'))
   const secs = {}
   let cur = null
+  let curName = ''
   let sub = null
   for (const node of rootEl.children) {
     const tag = node.tagName
-    if (tag === 'H2') { cur = { paras: [], items: [], groups: [] }; secs[textOf(node)] = cur; sub = null; continue }
+    if (tag === 'H2') { cur = { paras: [], items: [], groups: [] }; curName = textOf(node); secs[curName] = cur; sub = null; continue }
     if (!cur) continue
     if (tag === 'H3') { sub = { t: textOf(node), items: [] }; cur.groups.push(sub); continue }
     if (tag === 'UL' || tag === 'OL') {
       const lis = [...node.querySelectorAll('li')].map(textOf).filter(Boolean)
       if (sub) sub.items.push(...lis); else cur.items.push(...lis)
       continue
+    }
+    // プロフィールが <p> の中を <br> で区切った書き方でも読めるようにする(「会社：…」の行をリスト項目として扱う)
+    if (tag === 'P' && curName === 'プロフィール' && /<br\s*\/?>/i.test(node.innerHTML)) {
+      const lines = node.innerHTML.split(/<br\s*\/?>/i).map((x) => { const d = document.createElement('div'); d.innerHTML = x; return textOf(d) }).filter(Boolean)
+      const kvLines = lines.filter((l) => /^[^：:]{1,10}[：:]/.test(l))
+      if (kvLines.length) { cur.items.push(...kvLines); continue }
     }
     const t = textOf(node)
     if (t && !PLACEHOLDER.test(t) && !NOTE.test(t) && !node.querySelector('img')) cur.paras.push(t)
