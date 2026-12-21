@@ -6,7 +6,7 @@ const VALID_PAGES = ['home', 'champions', 'activities', 'join']
 const CONNECTOR = 'champion-apply'
 const AFTER_LOGIN_KEY = 'gjcp-after-login'
 const DOMAINS = ['CS Strategy & Leadership', 'RevOps & CS Ops', 'Community & Education', 'AI', 'CSM・AM・OE', 'その他']
-const PRODUCTS = ['CS', 'Customer Communities', 'Skilljar', 'Staircase AI', 'PX', 'その他']
+const PRODUCTS = ['CS', 'Customer Communities', 'Skilljar', 'Staircase AI', 'その他']
 
 export async function init(sdk) {
   await sdk.whenReady()
@@ -237,13 +237,16 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
 <section class="block"><div class="wrap readable"><form class="apply-card" novalidate>
 <div class="apply-grid">
 <div class="apply-field"><label for="gjcp-name">氏名<span class="req">必須</span></label><input id="gjcp-name" name="name" type="text" maxlength="60" required autocomplete="name"></div>
-<div class="apply-field"><label for="gjcp-company">会社名<span class="req">必須</span></label><input id="gjcp-company" name="company" type="text" maxlength="100" required autocomplete="organization"></div>
+<div class="apply-field"><label for="gjcp-kana">氏名（カタカナ）<span class="req">必須</span></label><input id="gjcp-kana" name="name_kana" type="text" maxlength="60" required autocomplete="off" placeholder="例：ミヤチ ミノリ"></div>
+<div class="apply-field is-wide"><label for="gjcp-company">会社名<span class="req">必須</span></label><input id="gjcp-company" name="company" type="text" maxlength="100" required autocomplete="organization"></div>
 <div class="apply-field"><label for="gjcp-dept">部署</label><input id="gjcp-dept" name="department" type="text" maxlength="100"></div>
 <div class="apply-field"><label for="gjcp-role">役職</label><input id="gjcp-role" name="role" type="text" maxlength="100"></div>
-<div class="apply-field"><label for="gjcp-domain">専門領域<span class="req">必須</span></label><select id="gjcp-domain" name="domain" required><option value="">選択してください</option>${DOMAINS.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select></div>
+<fieldset class="apply-field is-wide" data-domain-group><legend>専門領域（複数選択可）<span class="req">必須</span></legend><div class="apply-choices">${DOMAINS.map((d) => choice('checkbox', 'domain', d, false)).join('')}</div>
+<div class="apply-field" data-other="domain" hidden><label for="gjcp-domain-other">専門領域（その他）の詳細<span class="req">必須</span></label><input id="gjcp-domain-other" name="domain_other" type="text" maxlength="100"></div></fieldset>
 <fieldset class="apply-field"><legend>応募区分<span class="req">必須</span></legend><div class="apply-choices">${choice('radio', 'type', '自薦', true)}${choice('radio', 'type', '他薦', false)}</div></fieldset>
 <div class="apply-field is-wide" data-recommender hidden><label for="gjcp-rec">推薦者のお名前・ご連絡先</label><input id="gjcp-rec" name="recommender" type="text" maxlength="300"><p class="hint">他薦の場合は、推薦される方の情報を上の項目に入力し、推薦者様のお名前とご連絡先をご記入ください。</p></div>
-<fieldset class="apply-field is-wide"><legend>利用中のGainsight製品</legend><div class="apply-choices">${PRODUCTS.map((p) => choice('checkbox', 'products', p, false)).join('')}</div></fieldset>
+<fieldset class="apply-field is-wide"><legend>利用中のGainsight製品</legend><div class="apply-choices">${PRODUCTS.map((p) => choice('checkbox', 'products', p, false)).join('')}</div>
+<div class="apply-field" data-other="products" hidden><label for="gjcp-products-other">利用中の製品（その他）の詳細<span class="req">必須</span></label><input id="gjcp-products-other" name="products_other" type="text" maxlength="100"></div></fieldset>
 <div class="apply-field is-wide"><label for="gjcp-exp">これまでの実践経験・取り組み<span class="req">必須</span></label><textarea id="gjcp-exp" name="experience" maxlength="1500" required></textarea><p class="hint">専門分野で推進してきた施策や成果をご記入ください（1500文字まで）。</p></div>
 <div class="apply-field is-wide"><label for="gjcp-mot">応募の理由・今後発信したいテーマ<span class="req">必須</span></label><textarea id="gjcp-mot" name="motivation" maxlength="1500" required></textarea><p class="hint">Contributorとして取り組みたいことや、共有したい知見をご記入ください（1500文字まで）。</p></div>
 <div class="apply-field is-wide"><label class="apply-consent"><input type="checkbox" name="consent" required><span>認定後、プロフィール（氏名・会社名・役職・活動実績）を外部向けに公開することに同意します。<span class="req">必須</span></span></label></div>
@@ -281,18 +284,29 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     const rec = main.querySelector('[data-recommender]')
     const errBox = main.querySelector('[data-apply-error]')
     const submit = main.querySelector('[data-apply-submit]')
-    form.addEventListener('change', () => { rec.hidden = form.elements.type.value !== '他薦' })
+    const syncOther = () => {
+      rec.hidden = form.elements.type.value !== '他薦'
+      ;['domain', 'products'].forEach((k) => {
+        const box = form.querySelector(`[data-other="${k}"]`)
+        const on = [...form.querySelectorAll(`input[name="${k}"]`)].some((i) => i.checked && i.value === 'その他')
+        box.hidden = !on
+        box.querySelector('input').required = on
+      })
+    }
+    form.addEventListener('change', syncOther)
     form.addEventListener('submit', async (event) => {
       event.preventDefault()
       errBox.hidden = true
-      if (!form.reportValidity()) return
       const fd = new FormData(form)
+      const domainBox = form.querySelector('[data-domain-group] input')
+      domainBox.setCustomValidity(fd.getAll('domain').length ? '' : '専門領域を1つ以上選択してください')
+      if (!form.reportValidity()) return
       const text = (k) => String(fd.get(k) || '').trim()
       const payload = {
-        name: text('name'), company: text('company'), department: text('department'), role: text('role'),
-        domain: text('domain'), type: text('type') === '他薦' ? '他薦' : '自薦',
+        name: text('name'), name_kana: text('name_kana'), company: text('company'), department: text('department'), role: text('role'),
+        domain: fd.getAll('domain').map(String), domain_other: fd.getAll('domain').includes('その他') ? text('domain_other') : '', type: text('type') === '他薦' ? '他薦' : '自薦',
         recommender: text('type') === '他薦' ? text('recommender') : '',
-        products: fd.getAll('products').map(String),
+        products: fd.getAll('products').map(String), products_other: fd.getAll('products').includes('その他') ? text('products_other') : '',
         experience: text('experience'), motivation: text('motivation'), consent: fd.get('consent') === 'on',
       }
       submit.disabled = true
