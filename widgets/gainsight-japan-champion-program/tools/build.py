@@ -184,6 +184,17 @@ _next = """<section class="block next-links"><div class="wrap"><div class="next-
 </div></div></section>
 """
 pages["activities"] = pages["activities"].rstrip("\n") + "\n" + _next
+import re as _re
+_cta = lambda k: ('<a class="apply-cta" href="#" data-route="apply"><span class="apply-cta-kicker">%s</span>'
+  '<span class="apply-cta-main">お申し込みはこちら</span>'
+  '<span class="apply-cta-sub">応募フォームへ進む（ログインが必要です）</span>'
+  '<span class="apply-cta-arrow" aria-hidden="true">→</span></a>') % k
+_j = pages["join"]
+_m = _re.search(r'<div class="status-card">.*?</div>', _j, _re.S)
+assert _m
+_j = _j.replace(_m.group(0), '<div class="status-card apply-box"><h3>自薦・他薦を随時受け付けています</h3>' + _cta("APPLY") + '</div>', 1)
+_j = _j.rstrip("\n") + '\n<section class="block apply-bottom"><div class="wrap">' + _cta("READY TO JOIN?") + '</div></section>\n'
+pages["join"] = _j
 profile_pages, profiles = {}, {}
 for m in MEMBERS:
     k = f"{m['level']}-{m['slug']}"
@@ -223,6 +234,14 @@ css += """
 .gjcp .next-card p{margin:0;font-size:.9rem;line-height:1.8;color:#5F6C7A}
 .gjcp .next-arrow{position:absolute;right:26px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#2468ED;color:#fff;font-size:1.1rem}
 @media(max-width:720px){.gjcp .next-grid{grid-template-columns:1fr}}
+.gjcp .apply-cta{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:22px;padding:34px 72px;border-radius:24px;background:linear-gradient(135deg,#2468ED,#6B3FD4);color:#fff;text-decoration:none;text-align:center;box-shadow:0 18px 40px rgba(36,104,237,.35);transition:transform .2s,box-shadow .2s}
+.gjcp .apply-cta:hover{transform:translateY(-3px);box-shadow:0 24px 48px rgba(36,104,237,.45)}
+.gjcp .apply-cta-kicker{font:700 .78rem/1 var(--gs-font);letter-spacing:.2em;opacity:.8}
+.gjcp .apply-cta-main{font:800 clamp(1.6rem,4vw,2.4rem)/1.3 var(--gs-font)}
+.gjcp .apply-cta-sub{font-size:.95rem;opacity:.9}
+.gjcp .apply-cta-arrow{position:absolute;right:30px;top:50%;transform:translateY(-50%);font-size:2.2rem;font-weight:700}
+.gjcp .apply-bottom .apply-cta{margin-top:0}
+@media(max-width:640px){.gjcp .apply-cta-main{font-size:1.35rem}.gjcp .apply-cta{padding:26px 44px 26px 20px}.gjcp .apply-cta-arrow{right:16px;font-size:1.6rem}}
 /* ---- resume-style profile ---- */
 .gjcp .photo-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.4rem;color:#8a93a6;background:#eef0f5}
 .gjcp .rphoto .photo-init{font-size:3rem;font-weight:300}
