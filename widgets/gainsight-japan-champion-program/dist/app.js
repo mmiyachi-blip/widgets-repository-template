@@ -135,7 +135,12 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     }
     bands.forEach((band) => {
       const name = band.dataset.roleTarget
-      if (canHover.matches) band.addEventListener('pointerenter', () => setOpen(name))
+      if (canHover.matches) {
+        // 少し止まってから開く(通過しただけで切り替わってブレるのを防ぐ)
+        let t = 0
+        band.addEventListener('pointerenter', () => { clearTimeout(t); t = setTimeout(() => setOpen(name), 90) })
+        band.addEventListener('pointerleave', () => clearTimeout(t))
+      }
       band.addEventListener('click', () => {
         const d = main.querySelector(`details[data-role="${name}"]`)
         setOpen(name, canHover.matches || !d?.open)
@@ -244,7 +249,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
 <section class="block"><div class="wrap readable"><form class="apply-card" novalidate>
 <div class="apply-grid">
 <div class="apply-field"><label for="gjcp-name">氏名<span class="req">必須</span></label><input id="gjcp-name" name="name" type="text" maxlength="60" required autocomplete="name"></div>
-<div class="apply-field"><label for="gjcp-kana">氏名（カタカナ）<span class="req">必須</span></label><input id="gjcp-kana" name="name_kana" type="text" maxlength="60" required autocomplete="off" placeholder="例：ミヤチ ミノリ"></div>
+<div class="apply-field"><label for="gjcp-kana">氏名（カタカナ）<span class="req">必須</span></label><input id="gjcp-kana" name="name_kana" type="text" maxlength="60" required autocomplete="off"></div>
 <div class="apply-field is-wide"><label for="gjcp-company">会社名<span class="req">必須</span></label><input id="gjcp-company" name="company" type="text" maxlength="100" required autocomplete="organization"></div>
 <div class="apply-field"><label for="gjcp-dept">部署</label><input id="gjcp-dept" name="department" type="text" maxlength="100"></div>
 <div class="apply-field"><label for="gjcp-role">役職</label><input id="gjcp-role" name="role" type="text" maxlength="100"></div>
