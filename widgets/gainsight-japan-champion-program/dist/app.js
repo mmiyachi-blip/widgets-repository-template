@@ -361,11 +361,34 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
         profiles[m.slug] = { title: m.name, html: profileHtml(m) }
         profilePages[m.slug] = profilePageHtml(m)
       })
+      { const hr = hashToRoute(location.hash); if (hr && hr !== route && hr.startsWith('profile:') && profilePages[hr.slice(8)]) { render(hr, null, { keepScroll: true }); return } }
       if (route === 'champions' || route.startsWith('profile:')) render(route.startsWith('profile:') && !profilePages[route.slice(8)] ? 'champions' : route, null, { keepScroll: true })
     } catch (e) {
       console.warn('[gjcp] member articles unavailable; showing samples', e)
     }
   }
+
+  // ---------- URL (#ページ名) ----------
+  // ページごとに #champions / #activities / #join / #apply / #profile:xxx のURLにする。戻る・進む、直リンクも効く
+  const hashToRoute = (h) => {
+    const k = decodeURIComponent(String(h || '').replace(/^#/, ''))
+    if (!k) return null
+    if (k === 'apply') return 'apply'
+    if (k.startsWith('profile:')) return k
+    return VALID_PAGES.includes(k) ? k : null
+  }
+  let hashReady = false
+  function writeHash(r) {
+    if (!hashReady || r === 'apply-done') return
+    const want = '#' + r
+    if (location.hash === want) return
+    try { history.pushState(null, '', want) } catch (e) { /* ignore */ }
+  }
+  function syncFromHash() {
+    const r = hashToRoute(location.hash)
+    if (r && r !== route) render(r, null)
+  }
+  window.addEventListener('hashchange', syncFromHash)
 
   // ---------- navigation ----------
   function scrollToAnchor(id) {
@@ -388,6 +411,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     cleanups.forEach((fn) => fn())
     cleanups = []
     route = nextRoute
+    writeHash(route)
     const main = root.querySelector('#gjcp-main')
     main.className = route === 'home' ? 'home' : ''
     if (isApply) {
@@ -431,7 +455,9 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   }
 
   route = VALID_PAGES.includes(props.initial_page) ? props.initial_page : 'home'
+  { const hr = hashToRoute(location.hash); if (hr && (hr === 'apply' || hr.startsWith('profile:') || VALID_PAGES.includes(hr))) route = hr }
   mount()
+  hashReady = true
   loadMembers()
 
   // ログイン後にページが再読み込みされた場合は、申し込み画面へ戻す
