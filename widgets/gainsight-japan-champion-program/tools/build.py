@@ -169,6 +169,14 @@ ch = swap_list(ch, "champions", "".join(card_champion(m) for m in MEMBERS if m["
 ch = swap_list(ch, "contributors", "".join(card_contributor(m) for m in MEMBERS if m["level"] == "contributor"))
 ch = ch.replace('<p class="demo-profile-note">デモ用の架空プロフィールです。人物名・企業名・実績はすべて架空です。</p>',
                 '<p class="demo-profile-note">Gainsight Japanメンバーによるサンプル表示です。内容は、仮のものです。</p>')
+for _w in ("CHAMPIONS", "CONTRIBUTORS"):
+    _old = f'<div><p class="benefits-kicker">{_w}</p>'
+    assert _old in ch, _w
+    ch = ch.replace(_old, f'<div class="people-title" data-wm="{_w}"><p class="benefits-kicker">{_w}</p>', 1)
+_note = '<p class="people-note">※ 今年設立初年度のため、2027.1〜12の活動によりCONTRIBUTORSから今年の年末に決定されます。</p>\n'
+_anchor = '<div class="champions" data-list="champions">'
+assert _anchor in ch
+ch = ch.replace(_anchor, _note + _anchor, 1)
 pages["champions"] = ch
 profile_pages, profiles = {}, {}
 for m in MEMBERS:
@@ -188,6 +196,16 @@ css = re.sub(r"(^|\})body\{", r"\1.gjcp{", css)
 css = css.replace(".filter-bar{position:sticky;top:0;", ".filter-bar{position:static;")
 # the community page provides its own skip link
 css += """
+
+/* ---- people section titles ---- */
+.gjcp .people-title{position:relative;z-index:0;padding-top:6px}
+.gjcp .people-title::before{content:attr(data-wm);position:absolute;left:-4px;top:-34px;z-index:-1;font-family:Montserrat,sans-serif;font-weight:800;font-size:clamp(3.6rem,9vw,7.2rem);letter-spacing:.02em;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(36,104,237,.24);white-space:nowrap;pointer-events:none;user-select:none}
+.gjcp .people-title .benefits-kicker{display:flex;align-items:center;gap:14px;margin:0 0 16px;font-size:.9rem;letter-spacing:.3em}
+.gjcp .people-title .benefits-kicker::before{content:"";width:44px;height:3px;border-radius:3px;background:linear-gradient(90deg,#2468ED,#7FB2F5)}
+.gjcp .people-head h2{font-weight:500;letter-spacing:-.01em}
+.gjcp .people-head h2 strong{background:linear-gradient(100deg,#1D4FD8 0%,#2468ED 45%,#5BA3F5 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#2468ED;font-weight:800;letter-spacing:.01em}
+.gjcp .people-note{margin:-14px 0 26px;font-size:.75rem;line-height:1.7;color:#8a909c}
+@media(max-width:720px){.gjcp .people-title::before{top:-22px;font-size:3.4rem}}
 /* ---- resume-style profile ---- */
 .gjcp .photo-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.4rem;color:#8a93a6;background:#eef0f5}
 .gjcp .rphoto .photo-init{font-size:3rem;font-weight:300}
