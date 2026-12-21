@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>harness</title>
+<body style="margin:0;font-family:sans-serif"><div style="height:60px;background:#222;color:#fff;padding:20px">community header (dummy)</div>
+<div id="host"></div><div style="height:200px">community footer</div>
+<script type="module">
+const html = await (await fetch('../dist/content.html')).text()
+const host = document.getElementById('host')
+const sh = host.attachShadow({mode:'open'})
+const tpl = document.createElement('template'); tpl.innerHTML = html
+// resolve relative preload hrefs like the platform does
+tpl.content.querySelectorAll('link[data-asset]').forEach(l => l.setAttribute('href', new URL('../dist/' + l.getAttribute('href'), location.href).href))
+tpl.content.querySelectorAll('script').forEach(s => s.remove())
+sh.appendChild(tpl.content)
+const mod = await import('../dist/app.js')
+const listeners = {}
+const sdk = { whenReady: async()=>{}, $: s=>sh.querySelector(s), $$: s=>sh.querySelectorAll(s), getContainer:()=>sh,
+  getProps: ()=>({initial_page: new URLSearchParams(location.search).get('p')||'home', show_header:true, show_footer:true, apply_url: new URLSearchParams(location.search).get('apply')||''}),
+  on:(e,f)=>{(listeners[e]||=[]).push(f);return()=>{}}, emit(){} }
+window.__sdk = sdk
+await mod.init(sdk)
+document.title = 'ready'
+</script>

@@ -1032,6 +1032,92 @@
       "type": "featured-links-bar"
     },
     {
+      "title": "Gainsight Japan Champion Program (サイト全体)",
+      "description": "Gainsight Japan Champion Program のサイト一式（トップ／Championの紹介／活動内容／参加案内）を1つのウィジェット内で切り替えて表示します。カテゴリページに配置してください。",
+      "category": "Custom",
+      "source": {
+        "path": "widgets/gainsight-japan-champion-program/dist",
+        "entry": "content.html"
+      },
+      "containers": [
+        "Full width"
+      ],
+      "settings": {
+        "configurable": true
+      },
+      "configuration": {
+        "sections": [
+          {
+            "name": "general",
+            "label": "表示設定",
+            "expanded": true
+          },
+          {
+            "name": "apply",
+            "label": "お申し込みボタン",
+            "expanded": true
+          }
+        ],
+        "properties": [
+          {
+            "name": "initial_page",
+            "type": "select",
+            "label": "最初に表示するページ",
+            "section": "general",
+            "defaultValue": "home",
+            "options": [
+              {
+                "value": "home",
+                "label": "トップ"
+              },
+              {
+                "value": "champions",
+                "label": "Championの紹介"
+              },
+              {
+                "value": "activities",
+                "label": "活動内容"
+              },
+              {
+                "value": "join",
+                "label": "参加案内"
+              }
+            ]
+          },
+          {
+            "name": "show_header",
+            "type": "boolean",
+            "label": "ウィジェット内のナビゲーションを表示する",
+            "description": "Championの紹介／活動内容／参加案内へ切り替えるメニューです。オフにするとトップ以外へ移動できなくなります",
+            "section": "general",
+            "defaultValue": true
+          },
+          {
+            "name": "show_footer",
+            "type": "boolean",
+            "label": "ウィジェット内のフッターを表示する",
+            "section": "general",
+            "defaultValue": true
+          },
+          {
+            "name": "apply_url",
+            "type": "text",
+            "label": "お申し込みフォームのURL",
+            "description": "参加案内ページの「お申し込みはこちら」ボタンの遷移先です。空欄の間はボタンが無効（グレー表示）になります",
+            "section": "apply",
+            "defaultValue": ""
+          }
+        ]
+      },
+      "defaultConfig": {
+        "initial_page": "home",
+        "show_header": true,
+        "show_footer": true,
+        "apply_url": ""
+      },
+      "type": "gainsight-japan-champion-program"
+    },
+    {
       "title": "コミュニティカレンダー(イラスト調)",
       "description": "Googleカレンダー(サービスアカウント連携)を、カテゴリ色分け・アイコン付きのカード/バッジ表示で見せる月間カレンダー",
       "category": "Custom",

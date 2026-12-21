@@ -176,7 +176,7 @@
         {
           "key": "page",
           "value": "1",
-          "overridable": false
+          "overridable": true
         }
       ],
       "authentication": {
