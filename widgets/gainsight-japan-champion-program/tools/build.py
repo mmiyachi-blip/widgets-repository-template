@@ -68,6 +68,18 @@ for route in list(pages):
     pages[route] = re.sub(r'data-profile-link=""\s+data-profile-name="([^"]*)"\s+href="#" data-route="profile:([\w\-]+)"',
                           r'data-profile-link="\2" data-profile-name="\1" href="#" data-route="profile:\2"', pages[route])
 
+# 申し込みCTAは申し込みフロー(route=apply)へ。活動ページのコミュニティ導線は「実際の活動を見る」に。
+for route in list(pages):
+    h = pages[route]
+    h = re.sub(r'<a class="pill( join-closing-cta)?" href="#" data-route="join"(?: data-anchor="recruitment")?>お申し込みはこちら',
+               lambda m: f'<a class="pill{m.group(1) or ""}" href="#" data-route="apply">お申し込みはこちら', h)
+    h = h.replace('<a class="pill" data-apply-link="" aria-disabled="true">お申し込みはこちら</a>',
+                  '<a class="pill" href="#" data-route="apply">お申し込みはこちら</a>')
+    h = re.sub(r'<a class="pill" href="https://communities\.gainsight\.com/\?lang=ja" target="_blank" rel="noopener">コミュニティを見る',
+               '<a class="pill" data-activities-link="" href="https://communities.gainsight.com/?lang=ja" target="_blank" rel="noopener">実際の活動を見る', h)
+    pages[route] = h
+print("apply CTAs:", sum(h.count('data-route="apply"') for h in pages.values()), "activities link:", sum(h.count('data-activities-link') for h in pages.values()))
+
 # ---------- CSS ----------
 css = ""
 for f in ("tokens.css", "site.css", "glean-additions.css"):
@@ -119,6 +131,44 @@ css += """
 }
 .gjcp-page[hidden]{display:none}
 link[rel="preload"]{display:none}
+/* ---- apply form ---- */
+.gjcp button.pill{cursor:pointer;font:600 .94rem/1.45 var(--gs-font)}
+.gjcp button.pill[disabled]{opacity:.55;cursor:wait}
+.gjcp .apply-card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(22px,4vw,48px);box-shadow:0 14px 40px rgba(13,37,56,.06)}
+.gjcp .apply-card h2{margin:0 0 .5em}
+.gjcp .apply-lede{margin:0 0 28px;color:#3b4a5a}
+.gjcp .apply-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+.gjcp .apply-field{display:grid;gap:8px;min-width:0;border:0;padding:0;margin:0}
+.gjcp .apply-field.is-wide{grid-column:1/-1}
+.gjcp .apply-field>label,.gjcp .apply-field>legend{font-weight:700;font-size:.94rem;padding:0}
+.gjcp .apply-field .req{color:#c0392b;margin-left:.3em;font-size:.82em}
+.gjcp .apply-field .hint{margin:0;font-size:.82rem;color:var(--gs-text-muted,#5F6C7A)}
+.gjcp .apply-field input[type=text],.gjcp .apply-field select,.gjcp .apply-field textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--gs-bone-500,#B9AFA3);border-radius:14px;padding:12px 14px;line-height:1.6}
+.gjcp .apply-field textarea{min-height:140px;resize:vertical}
+.gjcp .apply-field input:focus-visible,.gjcp .apply-field select:focus-visible,.gjcp .apply-field textarea:focus-visible{outline:3px solid var(--gs-electric-blue-300,#96BAE9);outline-offset:1px;border-color:var(--blue)}
+.gjcp .apply-choices{display:flex;flex-wrap:wrap;gap:10px}
+.gjcp .apply-choice{position:relative;display:inline-flex}
+.gjcp .apply-choice input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.gjcp .apply-choice span{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid var(--gs-bone-500,#B9AFA3);border-radius:999px;font-size:.92rem;font-weight:600;background:#fff;transition:background .15s,border-color .15s,color .15s}
+.gjcp .apply-choice input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+.gjcp .apply-choice input:focus-visible+span{outline:3px solid var(--gs-electric-blue-300,#96BAE9);outline-offset:2px}
+.gjcp .apply-consent{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:var(--pale,#E9F4FF);font-size:.92rem}
+.gjcp .apply-consent input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
+.gjcp .apply-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:28px}
+.gjcp .apply-error{margin:18px 0 0;padding:14px 18px;border-radius:14px;background:#FDDFDC;color:#8a2218;font-weight:600}
+.gjcp .apply-note{margin:16px 0 0;font-size:.88rem;color:var(--gs-text-muted,#5F6C7A)}
+.gjcp .apply-done{text-align:center}
+.gjcp .apply-done .apply-mark{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:var(--pale,#E9F4FF);color:var(--blue)}
+@media(max-width:700px){.gjcp .apply-grid{grid-template-columns:1fr}}
+/* ---- tweaks (v2) ---- */
+/* Champion & Contributor 紹介ページ: 1行に収める */
+.gjcp .subhero-split h1{font-size:clamp(1.25rem,2.3vw,2.3rem);white-space:nowrap}
+/* CHAMPIONS / CONTRIBUTORS の見出しラベルを大きく */
+.gjcp .people-head .benefits-kicker{margin:0 0 12px;font-size:clamp(1.4rem,2.6vw,2rem);font-weight:700;letter-spacing:.1em;line-height:1.2}
+/* 活動内容ページ: コミュニティ誘導ブロックを大きく */
+.gjcp .feature.feature-single h3{font-size:clamp(2rem,4.2vw,3.2rem);line-height:1.25;margin-bottom:.4em}
+.gjcp .feature.feature-single p{font-size:clamp(1.05rem,1.8vw,1.3rem);line-height:1.8}
+.gjcp .feature.feature-single .pill{min-height:60px;padding:14px 38px;font-size:1.1rem}
 """
 leftover = re.findall(r"(?<![\w-])(?:html|body)(?![\w-])\s*[{,]", css)
 print("leftover html/body selectors:", leftover)

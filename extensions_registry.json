@@ -1053,8 +1053,8 @@
             "expanded": true
           },
           {
-            "name": "apply",
-            "label": "お申し込みボタン",
+            "name": "links",
+            "label": "リンク先",
             "expanded": true
           }
         ],
@@ -1126,12 +1126,20 @@
             "defaultValue": true
           },
           {
-            "name": "apply_url",
+            "name": "login_url",
             "type": "text",
-            "label": "お申し込みフォームのURL",
-            "description": "参加案内ページの「お申し込みはこちら」ボタンの遷移先です。空欄の間はボタンが無効（グレー表示）になります",
-            "section": "apply",
-            "defaultValue": ""
+            "label": "ログインページのURL",
+            "description": "申し込み画面で、ログイン用ポップアップが開かないときの代替リンク先です",
+            "section": "links",
+            "defaultValue": "/member/login"
+          },
+          {
+            "name": "activities_url",
+            "type": "text",
+            "label": "「実際の活動を見る」ボタンのリンク先",
+            "description": "活動内容ページのボタンの遷移先URL（https:// から始まるURL）",
+            "section": "links",
+            "defaultValue": "https://communities.gainsight.com/?lang=ja"
           }
         ]
       },
@@ -1142,7 +1150,8 @@
         "home_url": "/",
         "show_side_menu": true,
         "show_footer": true,
-        "apply_url": ""
+        "login_url": "/member/login",
+        "activities_url": "https://communities.gainsight.com/?lang=ja"
       },
       "type": "gainsight-japan-champion-program"
     },

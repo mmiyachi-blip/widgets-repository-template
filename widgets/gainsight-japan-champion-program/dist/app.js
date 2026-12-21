@@ -1,7 +1,12 @@
+import { web, connectors } from '@gainsight-hub/sdk'
 import { PAGES, PROFILE_PAGES, PROFILES } from './pages.js'
 
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap'
 const VALID_PAGES = ['home', 'champions', 'activities', 'join']
+const CONNECTOR = 'champion-apply'
+const AFTER_LOGIN_KEY = 'gjcp-after-login'
+const DOMAINS = ['CS Strategy & Leadership', 'RevOps & CS Ops', 'Community & Education', 'AI', 'CSM・AM・OE', 'その他']
+const PRODUCTS = ['CS', 'Customer Communities', 'Skilljar', 'Staircase AI', 'PX', 'その他']
 
 export async function init(sdk) {
   await sdk.whenReady()
@@ -58,7 +63,9 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   }
 
   function navKey(r) {
-    return r.startsWith('profile:') ? 'champions' : r
+    if (r.startsWith('profile:')) return 'champions'
+    if (r === 'apply' || r === 'apply-done') return 'join'
+    return r
   }
 
   function markNav() {
@@ -68,20 +75,9 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     })
   }
 
-  function applyApplyLink() {
-    const url = (props.apply_url || '').trim()
-    root.querySelectorAll('[data-apply-link]').forEach((a) => {
-      if (url) {
-        a.href = url
-        a.target = '_blank'
-        a.rel = 'noopener'
-        a.removeAttribute('aria-disabled')
-      } else {
-        a.removeAttribute('href')
-        a.removeAttribute('target')
-        a.setAttribute('aria-disabled', 'true')
-      }
-    })
+  function applyLinks() {
+    const url = (props.activities_url || '').trim()
+    if (/^https?:\/\//.test(url)) root.querySelectorAll('[data-activities-link]').forEach((a) => { a.href = url })
   }
 
   // ---------- page behaviours (ported from home.js / people.js) ----------
@@ -198,6 +194,124 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     })
   }
 
+// ---------- apply flow ----------
+  const HEAD = (title, lede) => `<section class="subhero join-hero"><div class="wrap"><p class="eyebrow">Gainsight Japan Champion Program</p><h1>${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</div></section>`
+
+  async function getViewer() {
+    try {
+      const me = await web.Context.User()
+      return me && me.userId !== null && me.userId !== undefined ? me : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  // コミュニティ標準のログイン/登録モーダルを開く（light DOMにリンクを作って押下する）
+  function openCommunityModal(kind) {
+    try { sessionStorage.setItem(AFTER_LOGIN_KEY, 'apply:' + Date.now()) } catch (e) { /* ignore */ }
+    const a = document.createElement('a')
+    a.className = 'loginmodal-link js-open-modal qa-register-have-account-link'
+    a.setAttribute('data-modal', kind)
+    a.setAttribute('data-mn', 'ItemView')
+    a.setAttribute('data-mn-app', 'frontend')
+    a.style.display = 'none'
+    document.body.appendChild(a)
+    a.click()
+    setTimeout(() => a.remove(), 1500)
+  }
+
+  function loginHtml() {
+    const loginUrl = esc(safeUrl((props.login_url || '').trim() || '/member/login'))
+    return `${HEAD('お申し込み', 'お申し込みには、コミュニティへのログインが必要です。')}
+<section class="block"><div class="wrap readable"><div class="apply-card">
+<h2>ログインしてお申し込みへ進む</h2>
+<p class="apply-lede">Gainsight Japan Champion Programへのお申し込みは、コミュニティにログインした状態で受け付けています。ログインすると、お申し込み画面が開きます。</p>
+<div class="apply-actions"><button type="button" class="pill" data-open-login="login">ログインして申し込む</button><button type="button" class="pill" style="background:#fff;color:var(--blue);border-color:var(--blue)" data-open-login="register">新規登録はこちら</button></div>
+<p class="apply-note">ログイン画面が開かない場合は、<a class="link" href="${loginUrl}" data-login-fallback>こちらのログインページ</a>からお進みください。</p>
+</div></div></section>`
+  }
+
+  function formHtml() {
+    const choice = (type, name, value, checked) => `<label class="apply-choice"><input type="${type}" name="${name}" value="${esc(value)}"${checked ? ' checked' : ''}><span>${esc(value)}</span></label>`
+    return `${HEAD('お申し込み', 'Contributorへの応募・推薦フォームです。*のついた項目は必須です。')}
+<section class="block"><div class="wrap readable"><form class="apply-card" novalidate>
+<div class="apply-grid">
+<div class="apply-field"><label for="gjcp-name">氏名<span class="req">必須</span></label><input id="gjcp-name" name="name" type="text" maxlength="60" required autocomplete="name"></div>
+<div class="apply-field"><label for="gjcp-company">会社名<span class="req">必須</span></label><input id="gjcp-company" name="company" type="text" maxlength="100" required autocomplete="organization"></div>
+<div class="apply-field"><label for="gjcp-dept">部署</label><input id="gjcp-dept" name="department" type="text" maxlength="100"></div>
+<div class="apply-field"><label for="gjcp-role">役職</label><input id="gjcp-role" name="role" type="text" maxlength="100"></div>
+<div class="apply-field"><label for="gjcp-domain">専門領域<span class="req">必須</span></label><select id="gjcp-domain" name="domain" required><option value="">選択してください</option>${DOMAINS.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select></div>
+<fieldset class="apply-field"><legend>応募区分<span class="req">必須</span></legend><div class="apply-choices">${choice('radio', 'type', '自薦', true)}${choice('radio', 'type', '他薦', false)}</div></fieldset>
+<div class="apply-field is-wide" data-recommender hidden><label for="gjcp-rec">推薦者のお名前・ご連絡先</label><input id="gjcp-rec" name="recommender" type="text" maxlength="300"><p class="hint">他薦の場合は、推薦される方の情報を上の項目に入力し、推薦者様のお名前とご連絡先をご記入ください。</p></div>
+<fieldset class="apply-field is-wide"><legend>利用中のGainsight製品</legend><div class="apply-choices">${PRODUCTS.map((p) => choice('checkbox', 'products', p, false)).join('')}</div></fieldset>
+<div class="apply-field is-wide"><label for="gjcp-exp">これまでの実践経験・取り組み<span class="req">必須</span></label><textarea id="gjcp-exp" name="experience" maxlength="1500" required></textarea><p class="hint">専門分野で推進してきた施策や成果をご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-mot">応募の理由・今後発信したいテーマ<span class="req">必須</span></label><textarea id="gjcp-mot" name="motivation" maxlength="1500" required></textarea><p class="hint">Contributorとして取り組みたいことや、共有したい知見をご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label class="apply-consent"><input type="checkbox" name="consent" required><span>認定後、プロフィール（氏名・会社名・役職・活動実績）を外部向けに公開することに同意します。<span class="req">必須</span></span></label></div>
+</div>
+<p class="apply-error" role="alert" data-apply-error hidden></p>
+<div class="apply-actions"><button type="submit" class="pill" data-apply-submit>申し込む</button><a class="link" href="#" data-route="join">参加要項に戻る</a></div>
+<p class="apply-note">ご連絡先は、コミュニティにご登録のメールアドレスを使用します。</p>
+</form></div></section>`
+  }
+
+  function doneHtml() {
+    return `${HEAD('お申し込みありがとうございました', '')}
+<section class="block"><div class="wrap readable"><div class="apply-card apply-done">
+<div class="apply-mark"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+<h2>お申し込みありがとうございました。</h2>
+<p class="apply-lede">お申し込みを受け付けました。<br>後日、Gainsightメンバーより、Slackまたはメールにて選考結果をご連絡いたします。今しばらくお待ちください。</p>
+<div class="apply-actions" style="justify-content:center"><a class="pill" href="#" data-route="home">ホームに戻る</a></div>
+</div></div></section>`
+  }
+
+  async function renderApply(main) {
+    main.innerHTML = `${HEAD('お申し込み', '')}<section class="block"><div class="wrap readable"><p>読み込み中です…</p></div></section>`
+    const stamp = {}
+    main.__stamp = stamp
+    const viewer = await getViewer()
+    if (main.__stamp !== stamp || route !== 'apply') return // 画面が切り替わった
+    if (!viewer) {
+      main.innerHTML = loginHtml()
+      main.querySelectorAll('[data-open-login]').forEach((b) => b.addEventListener('click', () => openCommunityModal(b.dataset.openLogin)))
+      main.querySelector('[data-login-fallback]')?.addEventListener('click', () => { try { sessionStorage.setItem(AFTER_LOGIN_KEY, 'apply:' + Date.now()) } catch (e) { /* ignore */ } })
+      return
+    }
+    main.innerHTML = formHtml()
+    const form = main.querySelector('form')
+    const rec = main.querySelector('[data-recommender]')
+    const errBox = main.querySelector('[data-apply-error]')
+    const submit = main.querySelector('[data-apply-submit]')
+    form.addEventListener('change', () => { rec.hidden = form.elements.type.value !== '他薦' })
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      errBox.hidden = true
+      if (!form.reportValidity()) return
+      const fd = new FormData(form)
+      const text = (k) => String(fd.get(k) || '').trim()
+      const payload = {
+        name: text('name'), company: text('company'), department: text('department'), role: text('role'),
+        domain: text('domain'), type: text('type') === '他薦' ? '他薦' : '自薦',
+        recommender: text('type') === '他薦' ? text('recommender') : '',
+        products: fd.getAll('products').map(String),
+        experience: text('experience'), motivation: text('motivation'), consent: fd.get('consent') === 'on',
+      }
+      submit.disabled = true
+      const label = submit.textContent
+      submit.textContent = '送信中…'
+      try {
+        await connectors.composite.execute({ permalink: CONNECTOR, payload })
+        try { sessionStorage.removeItem(AFTER_LOGIN_KEY) } catch (e) { /* ignore */ }
+        render('apply-done', null)
+      } catch (e) {
+        console.error('[gjcp] apply failed', e)
+        errBox.textContent = '送信できませんでした。通信状況をご確認のうえ、時間をおいてもう一度お試しください。解決しない場合は、コミュニティの運営までお問い合わせください。'
+        errBox.hidden = false
+        submit.disabled = false
+        submit.textContent = label
+      }
+    })
+  }
+
   // ---------- navigation ----------
   function scrollToAnchor(id) {
     const el = id && root.querySelector(`#${CSS.escape(id)}`)
@@ -213,16 +327,24 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
 
   function render(nextRoute, anchor, { keepScroll = false } = {}) {
     const key = nextRoute.startsWith('profile:') ? nextRoute.slice(8) : nextRoute
+    const isApply = nextRoute === 'apply' || nextRoute === 'apply-done'
     const html = nextRoute.startsWith('profile:') ? PROFILE_PAGES[key] : PAGES[key]
-    if (!html) { nextRoute = 'home'; return render('home', null) }
+    if (!html && !isApply) { nextRoute = 'home'; return render('home', null) }
     cleanups.forEach((fn) => fn())
     cleanups = []
     route = nextRoute
     const main = root.querySelector('#gjcp-main')
     main.className = route === 'home' ? 'home' : ''
+    if (isApply) {
+      markNav()
+      if (route === 'apply-done') main.innerHTML = doneHtml()
+      else renderApply(main)
+      if (!keepScroll) scrollToWidgetTop()
+      return
+    }
     main.innerHTML = resolveAssets(html)
     markNav()
-    applyApplyLink()
+    applyLinks()
     setupFloatIn(main)
     setupBenefits(main)
     setupRoles(main)
@@ -255,11 +377,20 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   route = VALID_PAGES.includes(props.initial_page) ? props.initial_page : 'home'
   mount()
 
+  // ログイン後にページが再読み込みされた場合は、申し込み画面へ戻す
+  let resume = null
+  try { resume = sessionStorage.getItem(AFTER_LOGIN_KEY) } catch (e) { /* ignore */ }
+  if (resume && resume.startsWith('apply') && Date.now() - Number(resume.split(':')[1] || 0) < 30 * 60 * 1000) {
+    getViewer().then((me) => {
+      if (me) { try { sessionStorage.removeItem(AFTER_LOGIN_KEY) } catch (e) { /* ignore */ } render('apply', null) }
+    })
+  }
+
   sdk.on('propsChanged', (next) => {
     const prev = props
     props = next || {}
     if (['show_breadcrumb', 'breadcrumb_label', 'home_url', 'show_side_menu', 'show_footer'].some((k) => prev[k] !== props[k])) mount()
-    else applyApplyLink()
+    else applyLinks()
   })
 
   sdk.on('destroy', () => {

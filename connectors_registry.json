@@ -403,5 +403,60 @@
         }
       ]
     }
+  ],
+  "composite_connectors": [
+    {
+      "name": "Champion Program Apply (Notion + Slack)",
+      "permalink": "champion-apply",
+      "steps": [
+        {
+          "name": "notion",
+          "url": "https://api.notion.com/v1/pages",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{ get_secret('notion_champion_token') }}",
+              "overridable": false
+            },
+            {
+              "key": "Notion-Version",
+              "value": "2022-06-28",
+              "overridable": false
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json",
+              "overridable": false
+            },
+            {
+              "key": "X-Community-User-Id",
+              "value": "{{ user.id }}",
+              "overridable": false
+            }
+          ],
+          "request_body": "{% set f = request.body_text | from_json %}\n{% set ns = namespace(prods=[]) %}\n{% for p in (f.products or []) %}{% set ns.prods = ns.prods + [{\"name\": ((p | string)[:50])}] %}{% endfor %}\n{% set props = {\n  \"氏名\": {\"title\": [{\"text\": {\"content\": ((f.name | default('')) | string)[:100]}}]},\n  \"ステータス\": {\"status\": {\"name\": \"未対応\"}},\n  \"応募区分\": {\"select\": {\"name\": ('他薦' if f.type == '他薦' else '自薦')}},\n  \"会社名\": {\"rich_text\": [{\"text\": {\"content\": ((f.company | default('')) | string)[:200]}}]},\n  \"部署\": {\"rich_text\": [{\"text\": {\"content\": ((f.department | default('')) | string)[:200]}}]},\n  \"役職\": {\"rich_text\": [{\"text\": {\"content\": ((f.role | default('')) | string)[:200]}}]},\n  \"メールアドレス\": {\"email\": (user.email if user.email else none)},\n  \"専門領域\": {\"select\": {\"name\": ((f.domain | default('その他')) | string)[:100]}},\n  \"利用中のGainsight製品\": {\"multi_select\": ns.prods},\n  \"実践経験・取り組み\": {\"rich_text\": [{\"text\": {\"content\": ((f.experience | default('')) | string)[:1900]}}]},\n  \"応募理由・発信したいテーマ\": {\"rich_text\": [{\"text\": {\"content\": ((f.motivation | default('')) | string)[:1900]}}]},\n  \"推薦者（他薦の場合）\": {\"rich_text\": [{\"text\": {\"content\": ((f.recommender | default('')) | string)[:600]}}]},\n  \"プロフィール公開への同意\": {\"checkbox\": (f.consent == true)},\n  \"コミュニティユーザー名\": {\"rich_text\": [{\"text\": {\"content\": ((user.username | default('')) | string)[:200]}}]},\n  \"コミュニティユーザーID\": {\"rich_text\": [{\"text\": {\"content\": ((user.id | default('')) | string)[:50]}}]}\n} %}\n{{ {\"parent\": {\"database_id\": \"43d9d22d-661d-8131-a0ad-d63e42a7576b\"}, \"properties\": props} | tojson }}",
+          "response_body": "{{ response.body }}"
+        },
+        {
+          "name": "slack",
+          "url": "https://slack.com/api/chat.postMessage",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{ get_secret('slack_champion_bot_token') }}",
+              "overridable": false
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8",
+              "overridable": false
+            }
+          ],
+          "request_body": "{% set f = request.body_text | from_json %}\n{% set page = steps.notion.body | from_json %}\n{% set nl = \"\\n\" %}\n{% set text = \":tada: *Gainsight Japan Champion Program に新しい申し込みがありました*\" ~ nl\n  ~ \"• 氏名: \" ~ ((f.name | default('')) | string)[:100] ~ nl\n  ~ \"• 会社 / 役職: \" ~ ((f.company | default('')) | string)[:100] ~ \" / \" ~ ((f.role | default('')) | string)[:100] ~ nl\n  ~ \"• 専門領域: \" ~ ((f.domain | default('')) | string)[:100] ~ nl\n  ~ \"• 応募区分: \" ~ ('他薦' if f.type == '他薦' else '自薦') ~ nl\n  ~ \"• Notion: <\" ~ page.url ~ \"|応募内容を開く>\" %}\n{{ {\"channel\": \"C053G1QAS66\", \"text\": text, \"unfurl_links\": false, \"unfurl_media\": false} | tojson }}"
+        }
+      ]
+    }
   ]
 }
