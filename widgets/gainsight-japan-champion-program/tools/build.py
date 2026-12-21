@@ -145,7 +145,6 @@ def profile_inner(m):
     main += rs("代表的な取り組み", inits)
     if is_ch(m): main += rs("アウトプットの実績", stats(m))
     main += rs("今挑戦していること", f"<p>{E(m['now'])}</p>")
-    main += rs("こんな人に会いたい", ul(m["meet"]))
     main += rs("みなさんへ一言", f"<p>{E(m['message'])}</p>")
     out = f"""<p class="demo-profile-note">サンプル表示です。内容は、仮のものです。</p>
 <div class="resume-wrap"><div class="resume">{side}<div class="rmain">{main}<p class="hint-updated">最終更新：2026年12月</p></div></div></div>
