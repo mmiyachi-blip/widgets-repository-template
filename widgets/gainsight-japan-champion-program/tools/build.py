@@ -189,6 +189,8 @@ css = css.replace(".filter-bar{position:sticky;top:0;", ".filter-bar{position:st
 # the community page provides its own skip link
 css += """
 /* ---- resume-style profile ---- */
+.gjcp .photo-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.4rem;color:#8a93a6;background:#eef0f5}
+.gjcp .rphoto .photo-init{font-size:3rem;font-weight:300}
 .gjcp .profile-dialog{width:min(1040px,calc(100% - 32px))}
 .gjcp .wrap.readable.profile-content{max-width:1040px}
 .gjcp .resume-wrap{container-type:inline-size}

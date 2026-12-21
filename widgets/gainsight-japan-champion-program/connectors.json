@@ -30,5 +30,42 @@
         }
       ]
     }
+  ],
+  "connectors": [
+    {
+      "name": "Champion Member Articles (list)",
+      "permalink": "champion-articles-list",
+      "url": "https://api2-us-west-2.insided.com/v2/categories/{{ pathParams.category_id }}/articles",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json",
+          "overridable": false
+        }
+      ],
+      "query_parameters": [
+        {
+          "key": "pageSize",
+          "value": "100",
+          "overridable": false
+        }
+      ],
+      "authentication": {
+        "type": "oauth_client_credentials",
+        "config": {
+          "client_id": "{{ get_secret('cc_api_client_id') }}",
+          "client_secret": "{{ get_secret('cc_api_client_secret') }}",
+          "token_url": "https://api2-us-west-2.insided.com/oauth2/token",
+          "scope": "read"
+        }
+      },
+      "response_content_type": "application/json",
+      "path_parameters": [
+        {
+          "key": "category_id"
+        }
+      ]
+    }
   ]
 }

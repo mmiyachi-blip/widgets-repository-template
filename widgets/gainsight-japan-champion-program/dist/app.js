@@ -1,9 +1,12 @@
 import { web, connectors } from '@gainsight-hub/sdk'
 import { PAGES, PROFILE_PAGES, PROFILES } from './pages.js'
+import { membersFromItems, cardHtml, profileHtml, profilePageHtml } from './members.js'
 
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap'
 const VALID_PAGES = ['home', 'champions', 'activities', 'join']
 const CONNECTOR = 'champion-apply'
+const MEMBERS_CONNECTOR = 'champion-articles-list'
+const MEMBERS_CATEGORY = 479
 const AFTER_LOGIN_KEY = 'gjcp-after-login'
 const DOMAINS = ['CS Strategy & Leadership', 'RevOps & CS Ops', 'Community & Education', 'AI', 'CSM・AM・OE', 'その他']
 const PRODUCTS = ['CS', 'Customer Communities', 'Skilljar', 'Staircase AI', 'その他']
@@ -31,6 +34,10 @@ export async function init(sdk) {
   let route = 'home'
   let cleanups = []
   let props = sdk.getProps() || {}
+  // 公開済みの紹介記事(カテゴリ479)から作った人物。読めたら、サンプルの代わりに表示する
+  let members = []
+  let profiles = PROFILES
+  let profilePages = PROFILE_PAGES
 
   // ---------- shell ----------
   const NAV_ITEMS = [
@@ -180,7 +187,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
       link.setAttribute('aria-haspopup', 'dialog')
       link.addEventListener('click', (event) => {
         if (typeof dialog.showModal !== 'function') return // 通常の遷移(個別ページ)にフォールバック
-        const profile = PROFILES[link.dataset.profileLink]
+        const profile = profiles[link.dataset.profileLink]
         if (!profile) return
         event.preventDefault()
         event.stopPropagation()
@@ -326,6 +333,37 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     })
   }
 
+  // ---------- members (published articles) ----------
+  function applyMembers(main) {
+    if (!members.length) return
+    const fill = (key, level) => {
+      const list = main.querySelector(`[data-list="${key}"]`)
+      if (list) list.innerHTML = resolveAssets(members.filter((m) => m.level === level).map(cardHtml).join(''))
+    }
+    fill('champions', 'champion')
+    fill('contributors', 'contributor')
+    main.querySelectorAll('.demo-profile-note').forEach((n) => n.remove())
+  }
+
+  async function loadMembers() {
+    try {
+      const res = await connectors.execute({ permalink: MEMBERS_CONNECTOR, method: 'GET', pathParams: { category_id: MEMBERS_CATEGORY } })
+      const items = Array.isArray(res) ? res : (res?.data || res?.articles || res?.items || Object.values(res || {}).find(Array.isArray) || [])
+      const list = membersFromItems(items).sort((a, b) => (a.level === b.level ? 0 : a.level === 'champion' ? -1 : 1))
+      if (!list.length) return // 公開済みの紹介記事がまだないときは、サンプルのまま
+      members = list
+      profiles = {}
+      profilePages = {}
+      list.forEach((m) => {
+        profiles[m.slug] = { title: m.name, html: profileHtml(m) }
+        profilePages[m.slug] = profilePageHtml(m)
+      })
+      if (route === 'champions' || route.startsWith('profile:')) render(route.startsWith('profile:') && !profilePages[route.slice(8)] ? 'champions' : route, null, { keepScroll: true })
+    } catch (e) {
+      console.warn('[gjcp] member articles unavailable; showing samples', e)
+    }
+  }
+
   // ---------- navigation ----------
   function scrollToAnchor(id) {
     const el = id && root.querySelector(`#${CSS.escape(id)}`)
@@ -342,7 +380,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
   function render(nextRoute, anchor, { keepScroll = false } = {}) {
     const key = nextRoute.startsWith('profile:') ? nextRoute.slice(8) : nextRoute
     const isApply = nextRoute === 'apply' || nextRoute === 'apply-done'
-    const html = nextRoute.startsWith('profile:') ? PROFILE_PAGES[key] : PAGES[key]
+    const html = nextRoute.startsWith('profile:') ? profilePages[key] : PAGES[key]
     if (!html && !isApply) { nextRoute = 'home'; return render('home', null) }
     cleanups.forEach((fn) => fn())
     cleanups = []
@@ -362,6 +400,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     setupFloatIn(main)
     setupBenefits(main)
     setupRoles(main)
+    applyMembers(main)
     setupPeople(main)
     if (keepScroll) return
     if (anchor) requestAnimationFrame(() => { if (!scrollToAnchor(anchor)) scrollToWidgetTop() })
@@ -390,6 +429,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
 
   route = VALID_PAGES.includes(props.initial_page) ? props.initial_page : 'home'
   mount()
+  loadMembers()
 
   // ログイン後にページが再読み込みされた場合は、申し込み画面へ戻す
   let resume = null
