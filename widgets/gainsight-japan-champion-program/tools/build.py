@@ -80,6 +80,74 @@ for route in list(pages):
     pages[route] = h
 print("apply CTAs:", sum(h.count('data-route="apply"') for h in pages.values()), "activities link:", sum(h.count('data-activities-link') for h in pages.values()))
 
+# ---------- members (sample cards, same content as the CC draft articles) ----------
+import html as _h
+MEMBERS = json.loads((Path(__file__).resolve().parent / "members" / "members.json").read_text(encoding="utf-8"))
+E = _h.escape
+def photo(m): return f'<div class="photo-ring"><div aria-hidden="true" class="photo"><img src="assets/people/{m["photo"]}" alt=""></div></div>'
+def asks(m): return '<div class="ask">' + "".join(f"<span>{E(a)}</span>" for a in m["ask"]) + "</div>"
+def card_champion(m):
+    return f"""<article class="champion" data-domain="{m['domain_key']}">
+<div class="champion-top">
+{photo(m)}
+<div class="champion-id">
+<div class="champion-meta"><span class="badge badge-champion"><span class="badge-dot"></span>Champion</span><span class="domain">{E(m['domain'])}</span></div>
+<h3 class="name">{E(m['name'])}</h3>
+<p class="org"><span class="org-company">{E(m['company'])}</span><span class="org-role">{E(m['dept'])}　{E(m['role'])}</span></p>
+</div>
+</div>
+<p class="headline">{E(m['headline'])}</p>
+<p class="bio">{E(m['bio'])}</p>
+<p class="block-t">相談できること</p>
+{asks(m)}
+<div class="champion-foot"><a class="link" data-profile-link="champion-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:champion-{m['slug']}">プロフィールを見る</a></div>
+</article>
+"""
+def card_contributor(m):
+    return f"""<article class="contributor" data-domain="{m['domain_key']}">
+<div class="contributor-top">{photo(m)}<div class="contributor-id"><h3 class="name">{E(m['name'])}</h3><p class="org"><span class="org-company">{E(m['company'])}</span><span class="org-role">{E(m['dept'])}　{E(m['role'])}</span></p></div></div>
+<div class="contributor-meta"><span class="badge badge-contributor"><span class="badge-dot"></span>Contributor</span><span class="domain">{E(m['domain'])}</span></div>
+<p class="headline">{E(m['headline'])}</p>
+{asks(m)}
+<a class="link contrib-link" data-profile-link="contributor-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:contributor-{m['slug']}">プロフィールを見る</a>
+</article>
+"""
+def profile_inner(m):
+    return f"""
+<p class="demo-profile-note">サンプル表示です。内容は、コミュニティの紹介記事（下書き）をもとにしています。</p>
+<div class="profile-top">{photo(m)}<div><p class="profile-domain">{E(m['domain'])}</p><p class="profile-name-en">{E(m['name'])}</p></div></div>
+<dl class="profile-org-dl"><div><dt>会社名</dt><dd>{E(m['company'])}</dd></div><div><dt>部署</dt><dd>{E(m['dept'])}</dd></div><div><dt>役職</dt><dd>{E(m['role'])}</dd></div></dl>
+<p class="profile-intro">{E(m['headline'])}</p>
+<section><h2>紹介</h2><p>{E(m['bio'])}</p></section>
+<section><h2>相談できること</h2>{asks(m)}</section>
+"""
+def profile_page(m):
+    lvl = "Champion" if m["level"] == "champion" else "Contributor"
+    back = '<a class="link" href="#" data-route="champions"' + ('' if m["level"] == "champion" else ' data-anchor="contributors"') + f'>{lvl}一覧に戻る</a>'
+    return f"""
+<section class="subhero"><div class="wrap">
+<p class="eyebrow">Gainsight Japan {lvl}</p><h1>{E(m['name'])}</h1>
+{back}
+</div></section>
+<section class="block"><div class="wrap readable profile-content" data-profile-content="">{profile_inner(m)}</div></section>
+"""
+ch = pages["champions"]
+def swap_list(h, list_attr, cards):
+    a = h.index(f'<div class="{list_attr}" data-list="{list_attr}">\n') + len(f'<div class="{list_attr}" data-list="{list_attr}">\n')
+    b = h.index('</div>\n<p class="empty"', a)
+    return h[:a] + cards + h[b:]
+ch = swap_list(ch, "champions", "".join(card_champion(m) for m in MEMBERS if m["level"] == "champion"))
+ch = swap_list(ch, "contributors", "".join(card_contributor(m) for m in MEMBERS if m["level"] == "contributor"))
+ch = ch.replace('<p class="demo-profile-note">デモ用の架空プロフィールです。人物名・企業名・実績はすべて架空です。</p>',
+                '<p class="demo-profile-note">Gainsight Japanメンバーによるサンプル表示です。</p>')
+pages["champions"] = ch
+profile_pages, profiles = {}, {}
+for m in MEMBERS:
+    k = f"{m['level']}-{m['slug']}"
+    profile_pages[k] = profile_page(m)
+    profiles[k] = {"title": m["name"], "html": profile_inner(m)}
+print("members:", len(MEMBERS))
+
 # ---------- CSS ----------
 css = ""
 for f in ("tokens.css", "site.css", "glean-additions.css"):
@@ -165,6 +233,8 @@ link[rel="preload"]{display:none}
 /* Champion & Contributor 紹介ページ: 1行に収める */
 .gjcp .subhero-split h1{font-size:clamp(1.25rem,2.3vw,2.3rem);white-space:nowrap}
 /* CHAMPIONS / CONTRIBUTORS の見出しラベルを大きく */
+.gjcp .photo{overflow:hidden}
+.gjcp .photo img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .gjcp .badge{flex:none;min-width:max-content;max-width:none}
 .gjcp .badge-dot{flex:none}
 .gjcp .contributor-meta{flex-wrap:wrap}
@@ -184,6 +254,9 @@ print("leftover html/body selectors:", leftover)
 copied = []
 for p in sorted((SRC / "assets" / "photos").glob("*")):
     shutil.copy2(p, OUT / "assets" / "photos" / p.name); copied.append(f"assets/photos/{p.name}")
+(OUT / "assets" / "people").mkdir(exist_ok=True)
+for p in sorted((Path(__file__).resolve().parent / "members").glob("*.jpg")):
+    shutil.copy2(p, OUT / "assets" / "people" / p.name); copied.append(f"assets/people/{p.name}")
 for n in ("champion-portrait.webp", "gainsight-wordmark-deep-blue.svg", "gainsight-wordmark-white.svg"):
     shutil.copy2(SRC / "assets" / n, OUT / "assets" / n); copied.append(f"assets/{n}")
 

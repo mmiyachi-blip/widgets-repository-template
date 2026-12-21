@@ -1,0 +1,10 @@
+[
+  {"slug":"kaori-wakui","level":"champion","domain_key":"strategy","domain":"CS Strategy & Leadership","name":"Kaori Wakui","company":"Gainsight","dept":"Customer Success","role":"カスタマーサクセス ディレクター","photo":"wakui.jpg","initials":"KW",
+   "headline":"Gainsight Japanのカスタマーサクセスを率いています。","bio":"Gainsight Japanのカスタマーサクセス部門を担当しています。CS組織の設計や、お客様の成功を支える進め方について、知見を共有します。","ask":["CS組織の設計","CSの戦略","チームの育て方"]},
+  {"slug":"masato-koizumi","level":"champion","domain_key":"am","domain":"CSM・AM・OE","name":"Masato Koizumi","company":"Gainsight","dept":"Customer Success","role":"シニア カスタマーサクセスマネージャー","photo":"koizumi.jpg","initials":"MK",
+   "headline":"お客様の成果に伴走する、シニアCSMです。","bio":"Gainsight Japanで、お客様のポートフォリオを担当しています。CSMとしての日々の進め方や、お客様との関係づくりについて、知見を共有します。","ask":["CSMの業務の進め方","ポートフォリオの運用","お客様との関係づくり"]},
+  {"slug":"hideta-mitsuhashi","level":"contributor","domain_key":"revops","domain":"RevOps & CS Ops","name":"Hideta Mitsuhashi","company":"Gainsight","dept":"Technical Solutions","role":"テクニカルソリューションズ（日本） マネージャー","photo":"mitsuhashi.jpg","initials":"HM",
+   "headline":"日本のテクニカルソリューションズチームを率いています。","bio":"Gainsight Japanで、技術面からお客様の活用を支えるチームを担当しています。設定や運用の工夫について、知見を共有します。","ask":["Gainsightの設定・運用","活用設計","技術的な相談"]},
+  {"slug":"tomomi-mizukura","level":"contributor","domain_key":"revops","domain":"RevOps & CS Ops","name":"Tomomi Mizukura","company":"Gainsight","dept":"Technical Solutions","role":"シニア ソリューションアーキテクト","photo":"mizukura.jpg","initials":"TM",
+   "headline":"お客様の課題に合わせた設計を支える、ソリューションアーキテクトです。","bio":"Gainsight Japanで、お客様の課題に合わせたソリューションの設計を担当しています。設計の考え方や進め方について、知見を共有します。","ask":["ソリューション設計","導入の進め方","課題の整理"]}
+]

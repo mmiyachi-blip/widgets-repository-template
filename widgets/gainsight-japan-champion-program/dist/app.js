@@ -186,7 +186,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
         event.stopPropagation()
         trigger = link
         title.textContent = link.dataset.profileName || profile.title || 'プロフィール'
-        body.innerHTML = profile.html
+        body.innerHTML = resolveAssets(profile.html)
         body.scrollTop = 0
         pageLink.dataset.route = `profile:${link.dataset.profileLink}`
         dialog.showModal()
