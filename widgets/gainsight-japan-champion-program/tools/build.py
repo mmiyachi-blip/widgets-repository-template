@@ -86,6 +86,9 @@ MEMBERS = json.loads((Path(__file__).resolve().parent / "members" / "members.jso
 E = _h.escape
 def photo(m): return f'<div class="photo-ring"><div aria-hidden="true" class="photo"><img src="assets/people/{m["photo"]}" alt=""></div></div>'
 def asks(m): return '<div class="ask">' + "".join(f"<span>{E(a)}</span>" for a in m["ask"]) + "</div>"
+def ul(items, cls=""): return f'<ul class="plain {cls}">' + "".join(f"<li>{E(i)}</li>" for i in items) + "</ul>"
+def stats(m): return '<div class="stats">' + "".join(f'<div class="stat"><p class="stat-v">{E(s["v"])}<small>{E(s["u"])}</small></p><p class="stat-k">{E(s["k"])}</p></div>' for s in m["stats"]) + "</div>"
+def is_ch(m): return m["level"] == "champion"
 def card_champion(m):
     return f"""<article class="champion" data-domain="{m['domain_key']}">
 <div class="champion-top">
@@ -96,10 +99,17 @@ def card_champion(m):
 <p class="org"><span class="org-company">{E(m['company'])}</span><span class="org-role">{E(m['dept'])}　{E(m['role'])}</span></p>
 </div>
 </div>
-<p class="headline">{E(m['headline'])}</p>
-<p class="bio">{E(m['bio'])}</p>
-<p class="block-t">相談できること</p>
-{asks(m)}
+<p class="block-t">代表的な成果</p>
+<p class="headline">{E(m['signature'])}</p>
+<p class="motto">「{E(m['motto'])}」</p>
+{stats(m)}
+<p class="block-t">この人に聞いてみたいこと</p>
+{ul(m['questions'],'qlist')}
+<p class="block-t">再現性のある型</p>
+<div class="ask">{"".join(f"<span>{E(r['t'])}</span>" for r in m['reusable'])}</div>
+<p class="block-t">いま取り組んでいること</p>
+<p class="bio">{E(m['now'])}</p>
+<p class="endorse"><strong>Gainsightより　認定の理由</strong>{E(m['endorse'])}</p>
 <div class="champion-foot"><a class="link" data-profile-link="champion-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:champion-{m['slug']}">プロフィールを見る</a></div>
 </article>
 """
@@ -107,23 +117,50 @@ def card_contributor(m):
     return f"""<article class="contributor" data-domain="{m['domain_key']}">
 <div class="contributor-top">{photo(m)}<div class="contributor-id"><h3 class="name">{E(m['name'])}</h3><p class="org"><span class="org-company">{E(m['company'])}</span><span class="org-role">{E(m['dept'])}　{E(m['role'])}</span></p></div></div>
 <div class="contributor-meta"><span class="badge badge-contributor"><span class="badge-dot"></span>Contributor</span><span class="domain">{E(m['domain'])}</span></div>
-<p class="headline">{E(m['headline'])}</p>
-{asks(m)}
+<p class="block-t">代表的な成果</p>
+<p class="headline">{E(m['signature'])}</p>
+<p class="motto">「{E(m['motto'])}」</p>
+<p class="block-t">この人に聞いてみたいこと</p>
+{ul(m['questions'],'qlist')}
+<p class="block-t">いま取り組んでいること</p>
+<p class="contrib-foot" style="border:0;padding:0;margin:0 0 8px">{E(m['now'])}</p>
+<p class="contrib-foot">{E(m['foot'])}</p>
 <a class="link contrib-link" data-profile-link="contributor-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:contributor-{m['slug']}">プロフィールを見る</a>
 </article>
 """
+def sec(title, inner): return f"<section><h2>{E(title)}</h2>{inner}</section>\n"
 def profile_inner(m):
-    return f"""
-<p class="demo-profile-note">サンプル表示です。内容は、コミュニティの紹介記事（下書き）をもとにしています。</p>
+    inits = "".join(f'<div class="init"><h3>{E(i["t"])}</h3><dl><div><dt>背景</dt><dd>{E(i["bg"])}</dd></div><div><dt>取り組み</dt><dd>{E(i["do"])}</dd></div><div><dt>結果</dt><dd>{E(i["res"])}</dd></div></dl></div>' for i in m["initiatives"])
+    voices = "".join(f'<blockquote class="voice"><p>{E(v["q"])}</p><cite>— {E(v["by"])}</cite></blockquote>' for v in m["voices"])
+    hl = '<ul class="track-list" role="list">' + "".join(f'<li><span class="yr">{E(h["y"])}</span><span>{E(h["t"])}</span></li>' for h in m["highlights"]) + "</ul>"
+    out = f"""
+<p class="demo-profile-note">サンプル表示です。内容は、仮のものです。</p>
 <div class="profile-top">{photo(m)}<div><p class="profile-domain">{E(m['domain'])}</p><p class="profile-name-en">{E(m['name'])}</p></div></div>
 <dl class="profile-org-dl"><div><dt>会社名</dt><dd>{E(m['company'])}</dd></div><div><dt>部署</dt><dd>{E(m['dept'])}</dd></div><div><dt>役職</dt><dd>{E(m['role'])}</dd></div></dl>
 <p class="profile-intro">{E(m['headline'])}</p>
-<section><h2>紹介</h2><p>{E(m['bio'])}</p></section>
-<section><h2>相談できること</h2>{asks(m)}</section>
+<p class="motto">「{E(m['motto'])}」</p>
 """
+    if is_ch(m): out += f'<div class="creds"><span class="cred">Champion　{E(m["certified"])}</span></div>\n'
+    out += sec("ストーリー", "".join(f"<p>{E(s)}</p>" for s in m["story"]))
+    out += sec("代表的な成果", f"<p>{E(m['signature'])}</p>")
+    out += sec("代表的な取り組み", inits)
+    out += sec("仕事の流儀", ul(m["style"]))
+    if is_ch(m):
+        out += sec("アウトプットの実績", stats(m))
+        out += sec("再現性のある型", "<ul class=\"plain\">" + "".join(f"<li><strong>{E(r['t'])}</strong>　{E(r['d'])}</li>" for r in m["reusable"]) + "</ul>")
+        out += sec("広がりの証拠", ul(m["reach"]))
+    out += sec("周りの声", voices)
+    out += sec("活動のハイライト", hl)
+    if is_ch(m): out += sec("Gainsightより　認定の理由", f"<p>{E(m['endorse'])}</p>")
+    out += sec("次に挑戦したいこと", f"<p>{E(m['next'])}</p>")
+    out += sec("この人に聞いてみたいこと", ul(m["questions"]))
+    out += sec("こんな人に会いたい", ul(m["meet"]))
+    out += sec("話しかけ方", f"<p>{E(m['contact'])}</p>")
+    out += f'<p class="hint-updated">最終更新：2026年12月</p>\n'
+    return out
 def profile_page(m):
-    lvl = "Champion" if m["level"] == "champion" else "Contributor"
-    back = '<a class="link" href="#" data-route="champions"' + ('' if m["level"] == "champion" else ' data-anchor="contributors"') + f'>{lvl}一覧に戻る</a>'
+    lvl = "Champion" if is_ch(m) else "Contributor"
+    back = '<a class="link" href="#" data-route="champions"' + ('' if is_ch(m) else ' data-anchor="contributors"') + f'>{lvl}一覧に戻る</a>'
     return f"""
 <section class="subhero"><div class="wrap">
 <p class="eyebrow">Gainsight Japan {lvl}</p><h1>{E(m['name'])}</h1>
@@ -139,7 +176,7 @@ def swap_list(h, list_attr, cards):
 ch = swap_list(ch, "champions", "".join(card_champion(m) for m in MEMBERS if m["level"] == "champion"))
 ch = swap_list(ch, "contributors", "".join(card_contributor(m) for m in MEMBERS if m["level"] == "contributor"))
 ch = ch.replace('<p class="demo-profile-note">デモ用の架空プロフィールです。人物名・企業名・実績はすべて架空です。</p>',
-                '<p class="demo-profile-note">Gainsight Japanメンバーによるサンプル表示です。</p>')
+                '<p class="demo-profile-note">Gainsight Japanメンバーによるサンプル表示です。内容は、仮のものです。</p>')
 pages["champions"] = ch
 profile_pages, profiles = {}, {}
 for m in MEMBERS:
@@ -234,6 +271,22 @@ link[rel="preload"]{display:none}
 .gjcp .subhero-split h1{font-size:clamp(1.25rem,2.3vw,2.3rem);white-space:nowrap}
 /* CHAMPIONS / CONTRIBUTORS の見出しラベルを大きく */
 .gjcp .photo{overflow:hidden}
+.gjcp .champion .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gjcp .champion .stat{min-width:0;padding-inline:8px}
+.gjcp .block-t+.headline{margin-top:4px}
+.gjcp .motto{margin:8px 0;font-weight:700;color:var(--blue);line-height:1.6}
+.gjcp ul.plain{margin:6px 0;padding-left:1.2em;display:grid;gap:4px}
+.gjcp ul.qlist{margin:4px 0 10px;font-size:.92rem}
+.gjcp .init{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.gjcp .init h3{margin:0 0 8px;font-size:1.02rem}
+.gjcp .init dl{margin:0;display:grid;gap:8px}
+.gjcp .init dl div{display:grid;grid-template-columns:5.5em 1fr;gap:10px}
+.gjcp .init dt{font-weight:700;color:var(--gs-text-muted,#5F6C7A)}
+.gjcp .init dd{margin:0}
+.gjcp blockquote.voice{margin:10px 0;padding:10px 16px;border-left:4px solid var(--gs-electric-blue-300,#96BAE9);background:var(--pale);border-radius:0 12px 12px 0}
+.gjcp blockquote.voice p{margin:0 0 4px}
+.gjcp blockquote.voice cite{font-size:.84rem;color:var(--gs-text-muted,#5F6C7A);font-style:normal}
+.gjcp .hint-updated{margin-top:18px;font-size:.82rem;color:var(--gs-text-muted,#5F6C7A)}
 .gjcp .photo img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .gjcp .badge{flex:none;min-width:max-content;max-width:none}
 .gjcp .badge-dot{flex:none}
