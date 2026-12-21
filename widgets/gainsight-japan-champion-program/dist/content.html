@@ -779,6 +779,39 @@ summary:hover{text-decoration:underline}
 .feature.feature-single{grid-template-columns:minmax(0,1fr)}
 
 
+/* ---- resume-style profile ---- */
+.gjcp .resume-wrap{container-type:inline-size}
+.gjcp .resume{display:grid;grid-template-columns:minmax(220px,32%) 1fr;background:#fff;border-radius:4px;overflow:hidden}
+.gjcp .rside{background:#D5D8E0;padding:24px 22px 32px;color:#1b2a4a}
+.gjcp .rphoto .photo-ring{width:100%;max-width:none;height:auto;aspect-ratio:1/1.05;border-radius:0 56px 0 0;padding:0;background:none;border:0}
+.gjcp .rphoto .photo{width:100%;height:100%;border-radius:0 56px 0 0}
+.gjcp .rphoto .photo img{border-radius:0;object-position:center top}
+.gjcp .rname{font-size:1.7rem;font-weight:300;letter-spacing:.12em;margin:22px 0 4px;line-height:1.3}
+.gjcp .rrole{font-size:.95rem;letter-spacing:.1em;margin:0 0 10px;opacity:.85}
+.gjcp .rlevel{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gjcp .rcert{font-size:.8rem}
+.gjcp .ls{margin-top:26px;position:relative;padding:0;border:0}
+.gjcp .ls::before{content:"";position:absolute;left:-22px;top:6px;width:14px;height:14px;border-radius:50%;background:#fff}
+.gjcp .ls h3{font-size:1.05rem;letter-spacing:.14em;font-weight:700;margin:0 0 8px}
+.gjcp .ls p,.gjcp .ls li{font-size:.85rem;line-height:1.7;margin:0}
+.gjcp .ls ul,.gjcp .ls ul.plain{margin:0;padding:0;list-style:none}.gjcp .ls ul.plain li{padding-left:0}
+.gjcp .ls li{margin-bottom:8px}
+.gjcp .rmain{padding:28px 32px 28px 36px;min-width:0}
+.gjcp .rs,.gjcp .ls{border:0;padding:0}
+.gjcp .rs{margin-bottom:30px;position:relative}
+.gjcp .rphoto .photo-ring,.gjcp .rphoto .photo{box-shadow:none;border:0}
+.gjcp .rs::before{content:"";position:absolute;left:-44px;top:6px;width:14px;height:14px;border-radius:50%;background:#D5D8E0}
+.gjcp .rs h2{font-size:1.05rem;letter-spacing:.14em;font-weight:700;color:#14214a;margin:0 0 10px}
+.gjcp .rs p,.gjcp .rs li,.gjcp .rs dd{font-size:.92rem;line-height:1.8}
+.gjcp .rs .init h3{font-size:.95rem;margin:12px 0 6px;color:#14214a}
+.gjcp .rmain .hint-updated{margin:0}
+@container (max-width:620px){
+.gjcp .resume{grid-template-columns:1fr}
+.gjcp .rmain{padding:24px 20px}
+.gjcp .rs::before,.gjcp .ls::before{display:none}
+.gjcp .rphoto .photo-ring{max-width:260px}
+}
+
 /* ---- widget shell ---- */
 :host{display:block}
 .gjcp{position:relative;min-width:0}

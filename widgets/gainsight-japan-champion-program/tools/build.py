@@ -126,24 +126,30 @@ def profile_inner(m):
     inits = "".join(f'<div class="init"><h3>{E(i["t"])}</h3><dl><div><dt>背景</dt><dd>{E(i["bg"])}</dd></div><div><dt>取り組み</dt><dd>{E(i["do"])}</dd></div><div><dt>結果</dt><dd>{E(i["res"])}</dd></div></dl></div>' for i in m["initiatives"])
     voices = "".join(f'<blockquote class="voice"><p>{E(v["q"])}</p><cite>— {E(v["by"])}</cite></blockquote>' for v in m["voices"])
     hl = '<ul class="track-list" role="list">' + "".join(f'<li><span class="yr">{E(h["y"])}</span><span>{E(h["t"])}</span></li>' for h in m["highlights"]) + "</ul>"
-    out = f"""
-<p class="demo-profile-note">サンプル表示です。内容は、仮のものです。</p>
-<div class="profile-top">{photo(m)}<div><p class="profile-domain">{E(m['domain'])}</p><p class="profile-name-en">{E(m['name'])}</p></div></div>
-<dl class="profile-org-dl"><div><dt>会社名</dt><dd>{E(m['company'])}</dd></div><div><dt>部署</dt><dd>{E(m['dept'])}</dd></div><div><dt>役職</dt><dd>{E(m['role'])}</dd></div></dl>
-<p class="profile-intro">{E(m['headline'])}</p>
-<p class="motto">「{E(m['motto'])}」</p>
+    def rs(title, inner): return f'<section class="rs"><h2>{E(title)}</h2>{inner}</section>\n'
+    def ls(title, inner): return f'<section class="ls"><h3>{E(title)}</h3>{inner}</section>\n'
+    lvl = "Champion" if is_ch(m) else "Contributor"
+    side = f"""<aside class="rside">
+<div class="rphoto">{photo(m)}</div>
+<h2 class="rname">{E(m['name'])}</h2>
+<p class="rrole">{E(m['role'])}</p>
+<p class="rlevel"><span class="badge badge-{lvl.lower()}"><span class="badge-dot"></span>{lvl}</span>{(' <span class="rcert">'+E(m['certified'])+'</span>') if is_ch(m) else ''}</p>
+{ls("プロフィール", f"<p>{E(m['company'])}<br>{E(m['dept'])}</p>")}
+{ls("専門領域", f"<p>{E(m['domain'])}</p>")}
+{ls("相談できること", ul(m['ask']))}
+{ls("活動のハイライト", "<ul class='plain'>" + "".join(f"<li><b>{E(h['y'])}</b><br>{E(h['t'])}</li>" for h in m['highlights']) + "</ul>")}
+</aside>"""
+    main = rs("ひとこと", f"<p class='profile-intro'>{E(m['headline'])}</p><p class='motto'>「{E(m['motto'])}」</p>")
+    main += rs("経歴", "".join(f"<p>{E(x)}</p>" for x in m["story"]))
+    main += rs("代表的な成果", f"<p>{E(m['signature'])}</p>")
+    main += rs("代表的な取り組み", inits)
+    if is_ch(m): main += rs("アウトプットの実績", stats(m))
+    main += rs("今挑戦していること", f"<p>{E(m['now'])}</p>")
+    main += rs("こんな人に会いたい", ul(m["meet"]))
+    main += rs("みなさんへ一言", f"<p>{E(m['message'])}</p>")
+    out = f"""<p class="demo-profile-note">サンプル表示です。内容は、仮のものです。</p>
+<div class="resume-wrap"><div class="resume">{side}<div class="rmain">{main}<p class="hint-updated">最終更新：2026年12月</p></div></div></div>
 """
-    if is_ch(m): out += f'<div class="creds"><span class="cred">Champion　{E(m["certified"])}</span></div>\n'
-    out += sec("経歴", "".join(f"<p>{E(s)}</p>" for s in m["story"]))
-    out += sec("代表的な成果", f"<p>{E(m['signature'])}</p>")
-    out += sec("代表的な取り組み", inits)
-    if is_ch(m):
-        out += sec("アウトプットの実績", stats(m))
-    out += sec("活動のハイライト", hl)
-    out += sec("今挑戦していること", f"<p>{E(m['now'])}</p>")
-    out += sec("こんな人に会いたい", ul(m["meet"]))
-    out += sec("みなさんへ一言", f"<p>{E(m['message'])}</p>")
-    out += f'<p class="hint-updated">最終更新：2026年12月</p>\n'
     return out
 def profile_page(m):
     lvl = "Champion" if is_ch(m) else "Contributor"
@@ -183,6 +189,39 @@ css = re.sub(r"(^|\})body\{", r"\1.gjcp{", css)
 css = css.replace(".filter-bar{position:sticky;top:0;", ".filter-bar{position:static;")
 # the community page provides its own skip link
 css += """
+/* ---- resume-style profile ---- */
+.gjcp .resume-wrap{container-type:inline-size}
+.gjcp .resume{display:grid;grid-template-columns:minmax(220px,32%) 1fr;background:#fff;border-radius:4px;overflow:hidden}
+.gjcp .rside{background:#D5D8E0;padding:24px 22px 32px;color:#1b2a4a}
+.gjcp .rphoto .photo-ring{width:100%;max-width:none;height:auto;aspect-ratio:1/1.05;border-radius:0 56px 0 0;padding:0;background:none;border:0}
+.gjcp .rphoto .photo{width:100%;height:100%;border-radius:0 56px 0 0}
+.gjcp .rphoto .photo img{border-radius:0;object-position:center top}
+.gjcp .rname{font-size:1.7rem;font-weight:300;letter-spacing:.12em;margin:22px 0 4px;line-height:1.3}
+.gjcp .rrole{font-size:.95rem;letter-spacing:.1em;margin:0 0 10px;opacity:.85}
+.gjcp .rlevel{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gjcp .rcert{font-size:.8rem}
+.gjcp .ls{margin-top:26px;position:relative;padding:0;border:0}
+.gjcp .ls::before{content:"";position:absolute;left:-22px;top:6px;width:14px;height:14px;border-radius:50%;background:#fff}
+.gjcp .ls h3{font-size:1.05rem;letter-spacing:.14em;font-weight:700;margin:0 0 8px}
+.gjcp .ls p,.gjcp .ls li{font-size:.85rem;line-height:1.7;margin:0}
+.gjcp .ls ul,.gjcp .ls ul.plain{margin:0;padding:0;list-style:none}.gjcp .ls ul.plain li{padding-left:0}
+.gjcp .ls li{margin-bottom:8px}
+.gjcp .rmain{padding:28px 32px 28px 36px;min-width:0}
+.gjcp .rs,.gjcp .ls{border:0;padding:0}
+.gjcp .rs{margin-bottom:30px;position:relative}
+.gjcp .rphoto .photo-ring,.gjcp .rphoto .photo{box-shadow:none;border:0}
+.gjcp .rs::before{content:"";position:absolute;left:-44px;top:6px;width:14px;height:14px;border-radius:50%;background:#D5D8E0}
+.gjcp .rs h2{font-size:1.05rem;letter-spacing:.14em;font-weight:700;color:#14214a;margin:0 0 10px}
+.gjcp .rs p,.gjcp .rs li,.gjcp .rs dd{font-size:.92rem;line-height:1.8}
+.gjcp .rs .init h3{font-size:.95rem;margin:12px 0 6px;color:#14214a}
+.gjcp .rmain .hint-updated{margin:0}
+@container (max-width:620px){
+.gjcp .resume{grid-template-columns:1fr}
+.gjcp .rmain{padding:24px 20px}
+.gjcp .rs::before,.gjcp .ls::before{display:none}
+.gjcp .rphoto .photo-ring{max-width:260px}
+}
+
 /* ---- widget shell ---- */
 :host{display:block}
 .gjcp{position:relative;min-width:0}
