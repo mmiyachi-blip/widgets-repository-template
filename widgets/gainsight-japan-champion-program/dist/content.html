@@ -902,10 +902,11 @@ link[rel="preload"]{display:none}
 .gjcp .apply-field input[type=text],.gjcp .apply-field select,.gjcp .apply-field textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--gs-bone-500,#B9AFA3);border-radius:14px;padding:12px 14px;line-height:1.6}
 .gjcp .apply-field textarea{min-height:140px;resize:vertical}
 .gjcp .apply-field input:focus-visible,.gjcp .apply-field select:focus-visible,.gjcp .apply-field textarea:focus-visible{outline:3px solid var(--gs-electric-blue-300,#96BAE9);outline-offset:1px;border-color:var(--blue)}
-.gjcp .apply-choices{display:flex;flex-wrap:wrap;gap:10px}
+.gjcp .apply-choices{display:flex;flex-wrap:wrap;gap:8px}
+.gjcp .wrap.readable:has(>form.apply-card){max-width:980px}
 .gjcp .apply-choice{position:relative;display:inline-flex}
 .gjcp .apply-choice input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
-.gjcp .apply-choice span{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid var(--gs-bone-500,#B9AFA3);border-radius:999px;font-size:.92rem;font-weight:600;background:#fff;transition:background .15s,border-color .15s,color .15s}
+.gjcp .apply-choice span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--gs-bone-500,#B9AFA3);border-radius:999px;font-size:.88rem;white-space:nowrap;font-weight:600;background:#fff;transition:background .15s,border-color .15s,color .15s}
 .gjcp .apply-choice input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
 .gjcp .apply-choice input:focus-visible+span{outline:3px solid var(--gs-electric-blue-300,#96BAE9);outline-offset:2px}
 .gjcp .apply-consent{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:var(--pale,#E9F4FF);font-size:.92rem}

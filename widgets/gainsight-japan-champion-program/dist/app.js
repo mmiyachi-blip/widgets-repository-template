@@ -254,8 +254,11 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
 <div class="apply-field is-wide" data-recommender hidden><label for="gjcp-rec">推薦者のお名前・ご連絡先</label><input id="gjcp-rec" name="recommender" type="text" maxlength="300"><p class="hint">他薦の場合は、推薦される方の情報を上の項目に入力し、推薦者様のお名前とご連絡先をご記入ください。</p></div>
 <fieldset class="apply-field is-wide"><legend>利用中のGainsight製品</legend><div class="apply-choices">${PRODUCTS.map((p) => choice('checkbox', 'products', p, false)).join('')}</div>
 <div class="apply-field" data-other="products" hidden><label for="gjcp-products-other">利用中の製品（その他）の詳細<span class="req">必須</span></label><input id="gjcp-products-other" name="products_other" type="text" maxlength="100"></div></fieldset>
-<div class="apply-field is-wide"><label for="gjcp-exp">これまでの実践経験・取り組み<span class="req">必須</span></label><textarea id="gjcp-exp" name="experience" maxlength="1500" required></textarea><p class="hint">専門分野で推進してきた施策や成果をご記入ください（1500文字まで）。</p></div>
-<div class="apply-field is-wide"><label for="gjcp-mot">応募の理由・今後発信したいテーマ<span class="req">必須</span></label><textarea id="gjcp-mot" name="motivation" maxlength="1500" required></textarea><p class="hint">Contributorとして取り組みたいことや、共有したい知見をご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-career">ご経歴<span class="req">必須</span></label><textarea id="gjcp-career" name="career" maxlength="1500" required></textarea><p class="hint">これまでのご経歴（所属・担当領域・経験年数など）をご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-init">代表的な取り組み<span class="req">必須</span></label><textarea id="gjcp-init" name="initiatives" maxlength="1500" required></textarea><p class="hint">推進してきた施策や成果を、背景・取り組み・結果が分かる形でご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-mot">応募の背景<span class="req">必須</span></label><textarea id="gjcp-mot" name="motivation" maxlength="1500" required></textarea><p class="hint">応募のきっかけや、Contributorとして取り組みたいことをご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-now">今興味があること・挑戦していること</label><textarea id="gjcp-now" name="now" maxlength="1500"></textarea><p class="hint">現在の関心事や、取り組み中のテーマをご記入ください（1500文字まで）。</p></div>
+<div class="apply-field is-wide"><label for="gjcp-msg">Gainstarのみなさんへ一言</label><textarea id="gjcp-msg" name="message" maxlength="500"></textarea><p class="hint">コミュニティのみなさんへのメッセージをご記入ください（500文字まで）。</p></div>
 <div class="apply-field is-wide"><label class="apply-consent"><input type="checkbox" name="consent" required><span>認定後、プロフィール（氏名・会社名・役職・活動実績）を外部向けに公開することに同意します。<span class="req">必須</span></span></label></div>
 </div>
 <p class="apply-error" role="alert" data-apply-error hidden></p>
@@ -314,7 +317,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
         domain: fd.getAll('domain').map(String), domain_other: fd.getAll('domain').includes('その他') ? text('domain_other') : '', type: text('type') === '他薦' ? '他薦' : '自薦',
         recommender: text('type') === '他薦' ? text('recommender') : '',
         products: fd.getAll('products').map(String), products_other: fd.getAll('products').includes('その他') ? text('products_other') : '',
-        experience: text('experience'), motivation: text('motivation'), consent: fd.get('consent') === 'on',
+        career: text('career'), initiatives: text('initiatives'), motivation: text('motivation'), now: text('now'), message: text('message'), consent: fd.get('consent') === 'on',
       }
       submit.disabled = true
       const label = submit.textContent
