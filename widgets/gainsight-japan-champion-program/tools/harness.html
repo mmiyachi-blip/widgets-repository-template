@@ -13,7 +13,7 @@ sh.appendChild(tpl.content)
 const mod = await import('../dist/app.js')
 const listeners = {}
 const sdk = { whenReady: async()=>{}, $: s=>sh.querySelector(s), $$: s=>sh.querySelectorAll(s), getContainer:()=>sh,
-  getProps: ()=>({initial_page: new URLSearchParams(location.search).get('p')||'home', show_header:true, show_footer:true, apply_url: new URLSearchParams(location.search).get('apply')||''}),
+  getProps: ()=>({initial_page: new URLSearchParams(location.search).get('p')||'home', show_breadcrumb:true, show_side_menu:true, show_footer:true, apply_url: new URLSearchParams(location.search).get('apply')||''}),
   on:(e,f)=>{(listeners[e]||=[]).push(f);return()=>{}}, emit(){} }
 window.__sdk = sdk
 await mod.init(sdk)

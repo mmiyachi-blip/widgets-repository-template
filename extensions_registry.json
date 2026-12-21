@@ -1033,7 +1033,7 @@
     },
     {
       "title": "Gainsight Japan Champion Program (サイト全体)",
-      "description": "Gainsight Japan Champion Program のサイト一式（トップ／Championの紹介／活動内容／参加案内）を1つのウィジェット内で切り替えて表示します。カテゴリページに配置してください。",
+      "description": "Gainsight Japan Champion Program のサイト一式（トップ／Championの紹介／活動内容／参加案内）を1つのウィジェット内で切り替えて表示します。パンくずリストと、スクロールしても常に表示される左メニュー付き。カテゴリページに配置してください。",
       "category": "Custom",
       "source": {
         "path": "widgets/gainsight-japan-champion-program/dist",
@@ -1085,10 +1085,36 @@
             ]
           },
           {
-            "name": "show_header",
+            "name": "show_breadcrumb",
             "type": "boolean",
-            "label": "ウィジェット内のナビゲーションを表示する",
-            "description": "Championの紹介／活動内容／参加案内へ切り替えるメニューです。オフにするとトップ以外へ移動できなくなります",
+            "label": "パンくずリストを表示する",
+            "description": "「ホーム > Gainsight JAPAN チャンピオンプログラム」の表示です",
+            "section": "general",
+            "defaultValue": true
+          },
+          {
+            "name": "breadcrumb_label",
+            "type": "text",
+            "label": "パンくずリストの現在ページ名",
+            "section": "general",
+            "defaultValue": "Gainsight JAPAN チャンピオンプログラム",
+            "rules": {
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "home_url",
+            "type": "text",
+            "label": "パンくずリスト「ホーム」のリンク先",
+            "description": "コミュニティのトップページのURL（/ から始まるパスも可）",
+            "section": "general",
+            "defaultValue": "/"
+          },
+          {
+            "name": "show_side_menu",
+            "type": "boolean",
+            "label": "左側のメニューを表示する",
+            "description": "スクロールしても画面の左側に常に表示される、半透明のメニューです",
             "section": "general",
             "defaultValue": true
           },
@@ -1111,7 +1137,10 @@
       },
       "defaultConfig": {
         "initial_page": "home",
-        "show_header": true,
+        "show_breadcrumb": true,
+        "breadcrumb_label": "Gainsight JAPAN チャンピオンプログラム",
+        "home_url": "/",
+        "show_side_menu": true,
         "show_footer": true,
         "apply_url": ""
       },

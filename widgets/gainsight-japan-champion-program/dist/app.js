@@ -28,20 +28,33 @@ export async function init(sdk) {
   let props = sdk.getProps() || {}
 
   // ---------- shell ----------
+  const NAV_ITEMS = [
+    { route: 'home', label: 'ホーム（概要）', short: 'ホーム', icon: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>' },
+    { route: 'champions', label: 'Championの紹介', short: 'Champion', icon: '<path d="m12 3 2.2 2.1 3-.3.7 2.9 2.6 1.6-1.3 2.8 1.3 2.8-2.6 1.6-.7 2.9-3-.3L12 21l-2.2-2.1-3 .3-.7-2.9-2.6-1.6 1.3-2.8-1.3-2.8 2.6-1.6.7-2.9 3 .3L12 3Z"/><path d="m12 8 1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 14l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4L12 8Z"/>' },
+    { route: 'activities', label: '活動内容', short: '活動', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/><path d="m9 15 2 2 4-4"/>' },
+    { route: 'join', label: '参加要項・申し込み', short: '申し込み', icon: '<path d="M6 3.5h9l3.5 3.5V20.5H6z"/><path d="M15 3.5V7h3.5M9 12h6M9 15.5h6"/>' },
+  ]
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  const safeUrl = (u) => (/^(https?:\/\/|\/)/.test(u) ? u : '/')
+
   function shellHtml() {
-    const wordmarkDark = assetUrls['assets/gainsight-wordmark-deep-blue.svg'] || 'assets/gainsight-wordmark-deep-blue.svg'
     const wordmarkWhite = assetUrls['assets/gainsight-wordmark-white.svg'] || 'assets/gainsight-wordmark-white.svg'
-    const header = props.show_header === false ? '' : `
-<header class="top"><div class="wrap top-inner">
-<a class="brand" href="#" data-route="home" aria-label="Gainsight Japan Champion Program トップ"><img src="${wordmarkDark}" alt="Gainsight"></a>
-<nav class="nav" aria-label="主なページ"><a href="#" data-route="champions">Championの紹介</a><a href="#" data-route="activities">活動内容</a><a href="#" data-route="join" class="pill">参加案内</a></nav>
-</div></header>`
+    const label = (props.breadcrumb_label || '').trim() || 'Gainsight JAPAN チャンピオンプログラム'
+    const breadcrumb = props.show_breadcrumb === false ? '' : `
+<nav class="gjcp-bc" aria-label="パンくずリスト"><ol class="wrap">
+<li><a href="${esc(safeUrl((props.home_url || '').trim() || '/'))}">ホーム</a></li>
+<li><a href="#" data-route="home" aria-current="page">${esc(label)}</a></li>
+</ol></nav>`
+    const side = props.show_side_menu === false ? '' : `
+<nav class="gjcp-side is-visible" aria-label="プログラムメニュー"><ul>
+${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label}"><svg class="gjcp-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg><span class="gjcp-side-label">${i.label}</span><span class="gjcp-side-short">${i.short}</span></a></li>`).join('')}
+</ul></nav>`
     const footer = props.show_footer === false ? '' : `
 <footer><div class="wrap footer-inner">
 <a class="brand" href="#" data-route="home" aria-label="Gainsight Japan Champion Program トップ"><img src="${wordmarkWhite}" alt="Gainsight"></a>
 <small>Gainsight Japan Champion Program</small>
 </div></footer>`
-    return `${header}<main id="gjcp-main"></main>${footer}`
+    return `${breadcrumb}${side}<main id="gjcp-main"></main>${footer}`
   }
 
   function navKey(r) {
@@ -49,7 +62,7 @@ export async function init(sdk) {
   }
 
   function markNav() {
-    root.querySelectorAll('.nav a[data-route]').forEach((a) => {
+    root.querySelectorAll('.gjcp-side a[data-route]').forEach((a) => {
       if (a.dataset.route === navKey(route)) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
     })
@@ -234,9 +247,16 @@ export async function init(sdk) {
   })
 
   // ---------- mount ----------
+  let sideObserver
   function mount() {
+    sideObserver?.disconnect()
     root.innerHTML = shellHtml()
     render(route, null, { keepScroll: true })
+    const side = root.querySelector('.gjcp-side')
+    if (side && 'IntersectionObserver' in window) {
+      sideObserver = new IntersectionObserver(([e]) => side.classList.toggle('is-visible', e.isIntersecting), { threshold: 0 })
+      sideObserver.observe(root.querySelector('#gjcp-main'))
+    }
   }
 
   route = VALID_PAGES.includes(props.initial_page) ? props.initial_page : 'home'
@@ -245,11 +265,12 @@ export async function init(sdk) {
   sdk.on('propsChanged', (next) => {
     const prev = props
     props = next || {}
-    if (prev.show_header !== props.show_header || prev.show_footer !== props.show_footer) mount()
+    if (['show_breadcrumb', 'breadcrumb_label', 'home_url', 'show_side_menu', 'show_footer'].some((k) => prev[k] !== props[k])) mount()
     else applyApplyLink()
   })
 
   sdk.on('destroy', () => {
+    sideObserver?.disconnect()
     cleanups.forEach((fn) => fn())
     cleanups = []
   })
