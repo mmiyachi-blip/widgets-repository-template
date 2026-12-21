@@ -46,7 +46,7 @@ export async function init(sdk) {
 <li><a href="#" data-route="home" aria-current="page">${esc(label)}</a></li>
 </ol></nav>`
     const side = props.show_side_menu === false ? '' : `
-<div class="gjcp-menubar wrap"><nav class="gjcp-menu" aria-label="プログラムメニュー"><ul>
+<div class="gjcp-menubar"><nav class="gjcp-menu" aria-label="プログラムメニュー"><ul>
 ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label}"><svg class="gjcp-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg><span class="gjcp-menu-label">${i.label}</span><span class="gjcp-menu-short">${i.short}</span></a></li>`).join('')}
 </ul></nav></div>`
     const footer = props.show_footer === false ? '' : `

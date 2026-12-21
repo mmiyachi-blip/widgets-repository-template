@@ -1,6 +1,6 @@
 {
   "title": "Gainsight Japan Champion Program (サイト全体)",
-  "description": "Gainsight Japan Champion Program のサイト一式（トップ／Championの紹介／活動内容／参加案内）を1つのウィジェット内で切り替えて表示します。パンくずリストと、右上の半透明メニュー付き。カテゴリページに配置してください。",
+  "description": "Gainsight Japan Champion Program のサイト一式（トップ／Championの紹介／活動内容／参加案内）を1つのウィジェット内で切り替えて表示します。パンくずリストと、右上のメニュー付き。カテゴリページに配置してください。",
   "category": "Custom",
   "source": {
     "path": "dist",
@@ -81,7 +81,7 @@
         "name": "show_side_menu",
         "type": "boolean",
         "label": "メニューを表示する",
-        "description": "ホーム／Championの紹介／活動内容／参加要項・申し込みへ切り替える、半透明のメニューです。ヒーロー右上に表示されます（スマホではパンくずの下に横並び）",
+        "description": "ホーム／Championの紹介／活動内容／参加要項・申し込みへ切り替える、メニューです。ヒーロー右上に表示されます（スマホではパンくずの下に横並び）",
         "section": "general",
         "defaultValue": true
       },
