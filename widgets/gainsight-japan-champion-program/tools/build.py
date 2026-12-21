@@ -358,7 +358,7 @@ link[rel="preload"]{display:none}
 @media(max-width:700px){.gjcp .apply-grid{grid-template-columns:1fr}}
 /* ---- tweaks (v2) ---- */
 /* Champion & Contributor 紹介ページ: 1行に収める */
-.gjcp .subhero-split h1{font-size:clamp(1.25rem,2.3vw,2.3rem);white-space:nowrap}
+.gjcp .subhero-split h1{font-size:clamp(2rem,4.2vw,3.6rem);line-height:1.25;white-space:normal}
 /* CHAMPIONS / CONTRIBUTORS の見出しラベルを大きく */
 .gjcp .photo{overflow:hidden}
 .gjcp .champion .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
