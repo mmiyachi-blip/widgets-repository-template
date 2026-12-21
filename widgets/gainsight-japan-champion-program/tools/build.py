@@ -204,7 +204,7 @@ css += """
 .gjcp .people-title .benefits-kicker::before{content:"";width:44px;height:3px;border-radius:3px;background:linear-gradient(90deg,#2468ED,#7FB2F5)}
 .gjcp .people-head h2{font-weight:500;letter-spacing:-.01em}
 .gjcp .people-head h2 strong{background:linear-gradient(100deg,#1D4FD8 0%,#2468ED 45%,#5BA3F5 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#2468ED;font-weight:800;letter-spacing:.01em}
-.gjcp .people-note{margin:-14px 0 26px;font-size:.75rem;line-height:1.7;color:#8a909c}
+.gjcp .people-note{margin:-14px 0 26px;font-size:.9rem;line-height:1.8;color:#7d8491}
 @media(max-width:720px){.gjcp .people-title::before{top:-22px;font-size:3.4rem}}
 /* ---- resume-style profile ---- */
 .gjcp .photo-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:1.4rem;color:#8a93a6;background:#eef0f5}
