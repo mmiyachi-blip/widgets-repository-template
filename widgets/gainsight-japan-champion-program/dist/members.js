@@ -34,10 +34,10 @@ export function parseMember(item) {
       continue
     }
     // プロフィールが <p> の中を <br> で区切った書き方でも読めるようにする(「会社：…」の行をリスト項目として扱う)
-    if (tag === 'P' && curName === 'プロフィール' && /<br\s*\/?>/i.test(node.innerHTML)) {
+    if (tag === 'P' && (curName === 'プロフィール' || sub) && /<br\s*\/?>/i.test(node.innerHTML)) {
       const lines = node.innerHTML.split(/<br\s*\/?>/i).map((x) => { const d = document.createElement('div'); d.innerHTML = x; return textOf(d) }).filter(Boolean)
       const kvLines = lines.filter((l) => /^[^：:]{1,10}[：:]/.test(l))
-      if (kvLines.length) { cur.items.push(...kvLines); continue }
+      if (kvLines.length) { if (sub) sub.items.push(...kvLines); else cur.items.push(...kvLines); continue }
     }
     const t = textOf(node)
     if (t && !PLACEHOLDER.test(t) && !NOTE.test(t) && !node.querySelector('img')) cur.paras.push(t)
@@ -111,7 +111,7 @@ export function profileHtml(m) {
   const side = `<aside class="rside"><div class="rphoto">${photoHtml(m)}</div>
 <h2 class="rname">${esc(m.name)}</h2><p class="rrole">${esc(m.role)}</p>
 <p class="rlevel"><span class="badge badge-${lvl.toLowerCase()}"><span class="badge-dot"></span>${lvl}</span>${ch && m.certified ? ` <span class="rcert">${esc(m.certified)}</span>` : ''}</p>
-${ls('プロフィール', `<p>${esc(m.company)}<br>${esc(m.dept)}</p>`)}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
+${ls('プロフィール', m.company || m.dept ? `<p>${esc(m.company)}<br>${esc(m.dept)}</p>` : '')}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
 ${ls('相談できること', m.ask.length ? `<ul class="plain">${m.ask.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
 ${ls('活動のハイライト', m.highlights.length ? `<ul class="plain">${m.highlights.map((h) => `<li>${h.y ? `<b>${esc(h.y)}</b><br>` : ''}${esc(h.t)}</li>`).join('')}</ul>` : '')}</aside>`
   const inits = m.initiatives.map((i) => `<div class="init"><h3>${esc(i.t)}</h3><dl>${i.bg ? `<div><dt>背景</dt><dd>${esc(i.bg)}</dd></div>` : ''}${i.do ? `<div><dt>取り組み</dt><dd>${esc(i.do)}</dd></div>` : ''}${i.res ? `<div><dt>結果</dt><dd>${esc(i.res)}</dd></div>` : ''}</dl></div>`).join('')
