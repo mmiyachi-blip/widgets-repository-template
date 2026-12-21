@@ -103,13 +103,8 @@ def card_champion(m):
 <p class="headline">{E(m['signature'])}</p>
 <p class="motto">「{E(m['motto'])}」</p>
 {stats(m)}
-<p class="block-t">この人に聞いてみたいこと</p>
-{ul(m['questions'],'qlist')}
-<p class="block-t">再現性のある型</p>
-<div class="ask">{"".join(f"<span>{E(r['t'])}</span>" for r in m['reusable'])}</div>
-<p class="block-t">いま取り組んでいること</p>
+<p class="block-t">今挑戦していること</p>
 <p class="bio">{E(m['now'])}</p>
-<p class="endorse"><strong>Gainsightより　認定の理由</strong>{E(m['endorse'])}</p>
 <div class="champion-foot"><a class="link" data-profile-link="champion-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:champion-{m['slug']}">プロフィールを見る</a></div>
 </article>
 """
@@ -120,9 +115,7 @@ def card_contributor(m):
 <p class="block-t">代表的な成果</p>
 <p class="headline">{E(m['signature'])}</p>
 <p class="motto">「{E(m['motto'])}」</p>
-<p class="block-t">この人に聞いてみたいこと</p>
-{ul(m['questions'],'qlist')}
-<p class="block-t">いま取り組んでいること</p>
+<p class="block-t">今挑戦していること</p>
 <p class="contrib-foot" style="border:0;padding:0;margin:0 0 8px">{E(m['now'])}</p>
 <p class="contrib-foot">{E(m['foot'])}</p>
 <a class="link contrib-link" data-profile-link="contributor-{m['slug']}" data-profile-name="{E(m['name'])}" href="#" data-route="profile:contributor-{m['slug']}">プロフィールを見る</a>
@@ -141,21 +134,15 @@ def profile_inner(m):
 <p class="motto">「{E(m['motto'])}」</p>
 """
     if is_ch(m): out += f'<div class="creds"><span class="cred">Champion　{E(m["certified"])}</span></div>\n'
-    out += sec("ストーリー", "".join(f"<p>{E(s)}</p>" for s in m["story"]))
+    out += sec("経歴", "".join(f"<p>{E(s)}</p>" for s in m["story"]))
     out += sec("代表的な成果", f"<p>{E(m['signature'])}</p>")
     out += sec("代表的な取り組み", inits)
-    out += sec("仕事の流儀", ul(m["style"]))
     if is_ch(m):
         out += sec("アウトプットの実績", stats(m))
-        out += sec("再現性のある型", "<ul class=\"plain\">" + "".join(f"<li><strong>{E(r['t'])}</strong>　{E(r['d'])}</li>" for r in m["reusable"]) + "</ul>")
-        out += sec("広がりの証拠", ul(m["reach"]))
-    out += sec("周りの声", voices)
     out += sec("活動のハイライト", hl)
-    if is_ch(m): out += sec("Gainsightより　認定の理由", f"<p>{E(m['endorse'])}</p>")
-    out += sec("次に挑戦したいこと", f"<p>{E(m['next'])}</p>")
-    out += sec("この人に聞いてみたいこと", ul(m["questions"]))
+    out += sec("今挑戦していること", f"<p>{E(m['now'])}</p>")
     out += sec("こんな人に会いたい", ul(m["meet"]))
-    out += sec("話しかけ方", f"<p>{E(m['contact'])}</p>")
+    out += sec("みなさんへ一言", f"<p>{E(m['message'])}</p>")
     out += f'<p class="hint-updated">最終更新：2026年12月</p>\n'
     return out
 def profile_page(m):
