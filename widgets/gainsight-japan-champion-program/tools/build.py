@@ -190,8 +190,10 @@ css = css.replace(".filter-bar{position:sticky;top:0;", ".filter-bar{position:st
 # the community page provides its own skip link
 css += """
 /* ---- resume-style profile ---- */
+.gjcp .profile-dialog{width:min(1040px,calc(100% - 32px))}
+.gjcp .wrap.readable.profile-content{max-width:1040px}
 .gjcp .resume-wrap{container-type:inline-size}
-.gjcp .resume{display:grid;grid-template-columns:minmax(220px,32%) 1fr;background:#fff;border-radius:4px;overflow:hidden}
+.gjcp .resume{display:grid;grid-template-columns:minmax(240px,30%) 1fr;background:#fff;border-radius:4px;overflow:hidden}
 .gjcp .rside{background:#D5D8E0;padding:24px 22px 32px;color:#1b2a4a}
 .gjcp .rphoto .photo-ring{width:100%;max-width:none;height:auto;aspect-ratio:1/1.05;border-radius:0 56px 0 0;padding:0;background:none;border:0}
 .gjcp .rphoto .photo{width:100%;height:100%;border-radius:0 56px 0 0}
