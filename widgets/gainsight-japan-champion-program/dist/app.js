@@ -175,6 +175,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
       })
     }
     chips.forEach((c) => c.addEventListener('click', () => apply(c.dataset.filter)))
+    apply('all') // 0件のときも、「選考中・募集中」の案内を出す
 
     const dialog = main.querySelector('.profile-dialog')
     if (!dialog) return

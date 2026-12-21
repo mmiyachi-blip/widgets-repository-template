@@ -11,7 +11,7 @@ export const connectors = {
   async execute(o) {
     window.__lastExec = o
     if (!q.get('articles')) throw new Error('no articles')
-    return { data: [art('Champion', 'Test Champion', 'wakui', 'CS Strategy & Leadership'), art('Contributor', 'Test Contributor', '', 'RevOps & CS Ops'), { publicId: 1, title: 'お知らせ', content: '<p>別の記事</p>' }] }
+    return { data: [art('Champion', 'Test Champion', '', 'CS Strategy & Leadership'), art('Contributor', 'Test Contributor', '', 'RevOps & CS Ops'), { publicId: 1, title: 'お知らせ', content: '<p>別の記事</p>' }] }
   },
   composite: { async execute(o) { window.__lastCall = o; await new Promise(r => setTimeout(r, 500)); if (q.get('fail')) throw new Error('boom'); return { ok: true } } },
 }

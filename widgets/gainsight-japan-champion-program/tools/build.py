@@ -82,7 +82,7 @@ print("apply CTAs:", sum(h.count('data-route="apply"') for h in pages.values()),
 
 # ---------- members (sample cards, same content as the CC draft articles) ----------
 import html as _h
-MEMBERS = json.loads((Path(__file__).resolve().parent / "members" / "members.json").read_text(encoding="utf-8"))
+MEMBERS = []  # サンプル人物は持たない。表示は、カテゴリ479の公開記事だけから作る(app.js)
 E = _h.escape
 def photo(m): return f'<div class="photo-ring"><div aria-hidden="true" class="photo"><img src="assets/people/{m["photo"]}" alt=""></div></div>'
 def asks(m): return '<div class="ask">' + "".join(f"<span>{E(a)}</span>" for a in m["ask"]) + "</div>"
@@ -146,8 +146,7 @@ def profile_inner(m):
     if is_ch(m): main += rs("アウトプットの実績", stats(m))
     main += rs("今挑戦していること", f"<p>{E(m['now'])}</p>")
     main += rs("みなさんへ一言", f"<p>{E(m['message'])}</p>")
-    out = f"""<p class="demo-profile-note">サンプル表示です。内容は、仮のものです。</p>
-<div class="resume-wrap"><div class="resume">{side}<div class="rmain">{main}<p class="hint-updated">最終更新：2026年12月</p></div></div></div>
+    out = f"""<div class="resume-wrap"><div class="resume">{side}<div class="rmain">{main}<p class="hint-updated">最終更新：2026年12月</p></div></div></div>
 """
     return out
 def profile_page(m):
@@ -167,8 +166,7 @@ def swap_list(h, list_attr, cards):
     return h[:a] + cards + h[b:]
 ch = swap_list(ch, "champions", "".join(card_champion(m) for m in MEMBERS if m["level"] == "champion"))
 ch = swap_list(ch, "contributors", "".join(card_contributor(m) for m in MEMBERS if m["level"] == "contributor"))
-ch = ch.replace('<p class="demo-profile-note">デモ用の架空プロフィールです。人物名・企業名・実績はすべて架空です。</p>',
-                '<p class="demo-profile-note">Gainsight Japanメンバーによるサンプル表示です。内容は、仮のものです。</p>')
+ch = re.sub(r'<p class="demo-profile-note">.*?</p>', "", ch)  # サンプル表示の注記は出さない
 for _w in ("CHAMPIONS", "CONTRIBUTORS"):
     _old = f'<div><p class="benefits-kicker">{_w}</p>'
     assert _old in ch, _w
@@ -404,9 +402,6 @@ print("leftover html/body selectors:", leftover)
 copied = []
 for p in sorted((SRC / "assets" / "photos").glob("*")):
     shutil.copy2(p, OUT / "assets" / "photos" / p.name); copied.append(f"assets/photos/{p.name}")
-(OUT / "assets" / "people").mkdir(exist_ok=True)
-for p in sorted((Path(__file__).resolve().parent / "members").glob("*.jpg")):
-    shutil.copy2(p, OUT / "assets" / "people" / p.name); copied.append(f"assets/people/{p.name}")
 for n in ("champion-portrait.webp", "gainsight-wordmark-deep-blue.svg", "gainsight-wordmark-white.svg"):
     shutil.copy2(SRC / "assets" / n, OUT / "assets" / n); copied.append(f"assets/{n}")
 
