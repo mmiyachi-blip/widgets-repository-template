@@ -84,7 +84,7 @@ const statsHtml = (m) => `<div class="stats">${m.stats.map((s) => `<div class="s
 const key = (m) => m.slug
 
 export function cardHtml(m) {
-  const link = (cls) => `<a class="${cls}" data-profile-link="${key(m)}" data-profile-name="${esc(m.name)}" href="#" data-route="profile:${key(m)}">プロフィールを見る</a>`
+  const link = (cls) => `<a class="${cls}" data-profile-link="${key(m)}" data-profile-name="${esc(m.name)}" href="#" data-route="profile:${key(m)}">詳細プロフィールを見る</a>`
   const org = `<p class="org"><span class="org-company">${esc(m.company)}</span><span class="org-role">${esc(m.dept)}　${esc(m.role)}</span></p>`
   const block = (t, inner) => (inner ? `<p class="block-t">${t}</p>${inner}` : '')
   const common = `${block('代表的な成果', `<p class="headline">${esc(m.signature)}</p>${m.motto ? `<p class="motto">「${esc(m.motto)}」</p>` : ''}`)}`
@@ -94,13 +94,13 @@ export function cardHtml(m) {
 <div class="champion-meta"><span class="badge badge-champion"><span class="badge-dot"></span>Champion</span><span class="domain">${esc(m.domain)}</span></div>
 <h3 class="name">${esc(m.name)}</h3>${org}</div></div>
 ${common}${m.stats.length ? statsHtml(m) : ''}${block('今挑戦していること', `<p class="bio">${esc(m.now)}</p>`)}
-<div class="champion-foot">${link('link')}</div></article>`
+<div class="champion-foot">${link('pill profile-btn')}</div></article>`
   }
   return `<article class="contributor" data-domain="${m.domain_key}">
 <div class="contributor-top">${photoHtml(m)}<div class="contributor-id"><h3 class="name">${esc(m.name)}</h3>${org}</div></div>
 <div class="contributor-meta"><span class="badge badge-contributor"><span class="badge-dot"></span>Contributor</span><span class="domain">${esc(m.domain)}</span></div>
 ${common}${block('今挑戦していること', `<p class="contrib-foot" style="border:0;padding:0;margin:0 0 8px">${esc(m.now)}</p>`)}
-${link('link contrib-link')}</article>`
+${link('pill profile-btn contrib-link')}</article>`
 }
 
 // 役職が部署名で始まるとき(例: 「導入支援責任者」)は、部署を重ねて出さない

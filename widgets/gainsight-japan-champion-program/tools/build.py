@@ -174,7 +174,10 @@ for _w in ("CHAMPIONS", "CONTRIBUTORS"):
 _note = '<p class="people-note">※ 今年設立初年度のため、2027.1〜12の活動によりCONTRIBUTORSから今年の年末に決定されます。</p>\n'
 _anchor = '<div class="champions" data-list="champions">'
 assert _anchor in ch
-ch = ch.replace(_anchor, _note + _anchor, 1)
+# 初年度の注記は、Championが0件のときの案内文として出す(別に上へ置くと二重になる)
+_e_old = '<p class="empty" data-empty="champions">この専門領域のChampionは、現在選考中です。</p>'
+assert _e_old in ch
+ch = ch.replace(_e_old, '<p class="empty" data-empty="champions">※ 今年設立初年度のため、2027.1〜12の活動によりCONTRIBUTORSから今年の年末に決定されます。</p>', 1)
 pages["champions"] = ch
 _next = """<section class="block next-links"><div class="wrap"><div class="next-grid">
 <a class="next-card" href="#" data-route="champions"><span class="next-kicker">MEMBERS</span><h3>現在のChampion / Contributorの紹介を見る</h3><p>各専門領域で活動するメンバーの、経歴や取り組みをご覧いただけます。</p><span class="next-arrow" aria-hidden="true">→</span></a>
