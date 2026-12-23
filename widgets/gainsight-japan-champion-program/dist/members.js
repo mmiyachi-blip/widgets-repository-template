@@ -85,7 +85,7 @@ const key = (m) => m.slug
 
 export function cardHtml(m) {
   const link = (cls) => `<a class="${cls}" data-profile-link="${key(m)}" data-profile-name="${esc(m.name)}" href="#" data-route="profile:${key(m)}">詳細プロフィールを見る</a>`
-  const org = `<p class="org"><span class="org-company">${esc(m.company)}</span><span class="org-role">${esc(m.dept)}　${esc(m.role)}</span></p>`
+  const org = `<p class="org"><span class="org-company">${esc(m.company)}</span><span class="org-role">${esc(deptRole(m.dept, m.role))}</span></p>`
   const block = (t, inner) => (inner ? `<p class="block-t">${t}</p>${inner}` : '')
   const common = `${block('代表的な成果', `<p class="headline">${esc(m.signature)}</p>${m.motto ? `<p class="motto">「${esc(m.motto)}」</p>` : ''}`)}`
   if (m.level === 'champion') {
