@@ -15,7 +15,8 @@ const kv = (s) => { const i = s.search(/[：:]/); return i < 0 ? [s.trim(), ''] 
 /** 記事(API の1件) → 人物データ。紹介記事でなければ null */
 export function parseMember(item) {
   const html = item.content || item.firstPost?.content || ''
-  if (!html || !/<h2[^>]*>\s*プロフィール/.test(html)) return null
+  // エディタで画像を入れると見出しの中に <br> が入ることがあるので、タグや空白を挟んでいても紹介記事とみなす
+  if (!html || !/<h2[^>]*>(?:\s|&nbsp;|<[^>]+>)*プロフィール/.test(html)) return null
   const doc = new DOMParser().parseFromString(`<div id="r">${html}</div>`, 'text/html')
   const rootEl = doc.getElementById('r')
   const photo = safeImg(rootEl.querySelector('img')?.getAttribute('src'))
