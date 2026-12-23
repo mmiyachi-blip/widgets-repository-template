@@ -102,6 +102,9 @@ ${common}${block('今挑戦していること', `<p class="contrib-foot" style="
 ${link('link contrib-link')}</article>`
 }
 
+// 役職が部署名で始まるとき(例: 「導入支援責任者」)は、部署を重ねて出さない
+const deptRole = (d, r) => (r && d && r.startsWith(d) ? r : [d, r].filter(Boolean).join(' '))
+
 /** プロフィール(履歴書風の2列)。ダイアログと個別ページで共通 */
 export function profileHtml(m) {
   const ch = m.level === 'champion'
@@ -111,7 +114,7 @@ export function profileHtml(m) {
   const side = `<aside class="rside"><div class="rphoto">${photoHtml(m)}</div>
 <h2 class="rname">${esc(m.name)}</h2><p class="rrole">${esc(m.role)}</p>
 <p class="rlevel"><span class="badge badge-${lvl.toLowerCase()}"><span class="badge-dot"></span>${lvl}</span>${ch && m.certified ? ` <span class="rcert">${esc(m.certified)}</span>` : ''}</p>
-${ls('プロフィール', m.company || m.dept ? `<p>${esc(m.company)}<br>${esc(m.dept)}</p>` : '')}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
+${ls('プロフィール', m.company || m.dept || m.role ? `<dl>${m.company ? `<dt>企業名</dt><dd>${esc(m.company)}</dd>` : ''}${m.dept || m.role ? `<dt>部署・役職</dt><dd>${esc(deptRole(m.dept, m.role))}</dd>` : ''}</dl>` : '')}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
 ${ls('相談できること', m.ask.length ? `<ul class="plain">${m.ask.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
 ${ls('活動のハイライト', m.highlights.length ? `<ul class="plain">${m.highlights.map((h) => `<li>${h.y ? `<b>${esc(h.y)}</b><br>` : ''}${esc(h.t)}</li>`).join('')}</ul>` : '')}</aside>`
   const inits = m.initiatives.map((i) => `<div class="init"><h3>${esc(i.t)}</h3><dl>${i.bg ? `<div><dt>背景</dt><dd>${esc(i.bg)}</dd></div>` : ''}${i.do ? `<div><dt>取り組み</dt><dd>${esc(i.do)}</dd></div>` : ''}${i.res ? `<div><dt>結果</dt><dd>${esc(i.res)}</dd></div>` : ''}</dl></div>`).join('')
