@@ -69,7 +69,7 @@ export function parseMember(item) {
   const id = String(item.publicId || item.id || item.privateId || name).replace(/[^\w-]/g, '')
   return {
     slug: `${level}-m${id}`, level, name, company: prof['会社'] || '', dept: prof['部署'] || '', role: prof['役職'] || '',
-    domain, domain_key: DOMAIN_KEYS[domain] || 'other', certified, photo,
+    domain, domain_key: DOMAIN_KEYS[domain] || 'other', certified, photo, products: prof['利用中のGainsight製品'] || '',
     headline: one[0] || '', motto: (one[1] || '').replace(/^[「『]|[」』]$/g, ''),
     story: secs['経歴']?.paras || [], signature: (secs['代表的な成果']?.paras || [])[0] || '',
     initiatives, stats, highlights,
@@ -116,6 +116,7 @@ export function profileHtml(m) {
 <h2 class="rname">${esc(m.name)}</h2><p class="rrole">${esc(m.company)}</p>
 <p class="rlevel"><span class="badge badge-${lvl.toLowerCase()}"><span class="badge-dot"></span>${lvl}</span>${ch && m.certified ? ` <span class="rcert">${esc(m.certified)}</span>` : ''}</p>
 ${ls('プロフィール', m.company || m.dept || m.role ? `<dl>${m.company ? `<dt>企業名</dt><dd>${esc(m.company)}</dd>` : ''}${m.dept || m.role ? `<dt>部署・役職</dt><dd>${esc(deptRole(m.dept, m.role))}</dd>` : ''}</dl>` : '')}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
+${ls('利用中のGainsight製品', m.products ? `<p>${esc(m.products)}</p>` : '')}
 ${ls('相談できること', m.ask.length ? `<ul class="plain">${m.ask.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
 ${ls('活動のハイライト', m.highlights.length ? `<ul class="plain">${m.highlights.map((h) => `<li>${h.y ? `<b>${esc(h.y)}</b><br>` : ''}${esc(h.t)}</li>`).join('')}</ul>` : '')}</aside>`
   const inits = m.initiatives.map((i) => `<div class="init"><h3>${esc(i.t)}</h3><dl>${i.bg ? `<div><dt>背景</dt><dd>${esc(i.bg)}</dd></div>` : ''}${i.do ? `<div><dt>取り組み</dt><dd>${esc(i.do)}</dd></div>` : ''}${i.res ? `<div><dt>結果</dt><dd>${esc(i.res)}</dd></div>` : ''}</dl></div>`).join('')
