@@ -4,7 +4,7 @@
 //   代表的な取り組み(h3 + 背景・取り組み・結果) / アウトプットの実績(Champion) / 活動のハイライト / 今挑戦していること / みなさんへ一言 / 相談できること
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const DOMAIN_KEYS = { 'CS Strategy & Leadership': 'strategy', 'RevOps & CS Ops': 'revops', 'Community & Education': 'community', AI: 'ai', 'CSM・AM・OE': 'am' }
+const DOMAIN_KEYS = { 'CS Strategy & Leadership': 'strategy', 'RevOps & CS Ops': 'revops', 'RevOps & CS Ops & Admin': 'revops', 'Community & Education': 'community', AI: 'ai', 'CSM・AM・OE': 'am' }
 const PLACEHOLDER = /^【[^】]*(挿入|貼り付け)[^】]*】$/
 const NOTE = /^※/
 
