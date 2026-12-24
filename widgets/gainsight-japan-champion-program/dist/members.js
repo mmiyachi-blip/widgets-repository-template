@@ -113,7 +113,7 @@ export function profileHtml(m) {
   const ls = (t, inner) => (inner ? `<section class="ls"><h3>${esc(t)}</h3>${inner}</section>\n` : '')
   const lvl = ch ? 'Champion' : 'Contributor'
   const side = `<aside class="rside"><div class="rphoto">${photoHtml(m)}</div>
-<h2 class="rname">${esc(m.name)}</h2><p class="rrole">${esc(m.role)}</p>
+<h2 class="rname">${esc(m.name)}</h2><p class="rrole">${esc(m.company)}</p>
 <p class="rlevel"><span class="badge badge-${lvl.toLowerCase()}"><span class="badge-dot"></span>${lvl}</span>${ch && m.certified ? ` <span class="rcert">${esc(m.certified)}</span>` : ''}</p>
 ${ls('プロフィール', m.company || m.dept || m.role ? `<dl>${m.company ? `<dt>企業名</dt><dd>${esc(m.company)}</dd>` : ''}${m.dept || m.role ? `<dt>部署・役職</dt><dd>${esc(deptRole(m.dept, m.role))}</dd>` : ''}</dl>` : '')}${ls('専門領域', m.domain ? `<p>${esc(m.domain)}</p>` : '')}
 ${ls('相談できること', m.ask.length ? `<ul class="plain">${m.ask.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
