@@ -8,7 +8,7 @@ const CONNECTOR = 'champion-apply'
 const MEMBERS_CONNECTOR = 'champion-articles-list'
 const MEMBERS_CATEGORY = 479
 const AFTER_LOGIN_KEY = 'gjcp-after-login'
-const DOMAINS = ['CS Strategy & Leadership', 'RevOps & CS Ops & Admin', 'Community & Education', 'AI', 'CSM・AM・OE', 'その他']
+const DOMAINS = ['CS Strategy & Leadership', 'RevOps & CS Ops & Admin', 'Community & Education', 'AI', 'CSM・AM・OE', 'Digital Touch', 'その他']
 const PRODUCTS = ['CS', 'Customer Communities', 'Skilljar', 'Staircase AI', 'その他']
 
 export async function init(sdk) {
