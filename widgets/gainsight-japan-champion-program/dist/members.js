@@ -5,6 +5,8 @@
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const DOMAIN_KEYS = { 'CS Strategy & Leadership': 'strategy', 'RevOps & CS Ops': 'revops', 'RevOps & CS Ops & Admin': 'revops', 'Community & Education': 'community', AI: 'ai', 'CSM・AM・OE': 'am', 'Digital Touch': 'digital' }
+// 専門領域は「A / B」のように複数書ける。絞り込み用のキーは空白区切りで全部持たせる
+const domainKeys = (s) => String(s).split(/[\/／]/).map((x) => DOMAIN_KEYS[x.trim()]).filter(Boolean).join(' ') || 'other'
 const PLACEHOLDER = /^【[^】]*(挿入|貼り付け)[^】]*】$/
 const NOTE = /^※/
 
@@ -69,7 +71,7 @@ export function parseMember(item) {
   const id = String(item.publicId || item.id || item.privateId || name).replace(/[^\w-]/g, '')
   return {
     slug: `${level}-m${id}`, level, name, company: prof['会社'] || '', dept: prof['部署'] || '', role: prof['役職'] || '',
-    domain, domain_key: DOMAIN_KEYS[domain] || 'other', certified, photo, products: prof['利用中のGainsight製品'] || '',
+    domain, domain_key: domainKeys(domain), certified, photo, products: prof['利用中のGainsight製品'] || '',
     headline: one[0] || '', motto: (one[1] || '').replace(/^[「『]|[」』]$/g, ''),
     story: secs['経歴']?.paras || [], signature: (secs['代表的な成果']?.paras || [])[0] || '',
     initiatives, stats, highlights,

@@ -167,7 +167,7 @@ ${NAV_ITEMS.map((i) => `<li><a href="#" data-route="${i.route}" title="${i.label
     if (!chips.length) return
     const apply = (f) => {
       chips.forEach((c) => c.setAttribute('aria-pressed', c.dataset.filter === f ? 'true' : 'false'))
-      cards.forEach((card) => card.classList.toggle('is-hidden', !(f === 'all' || card.dataset.domain === f)))
+      cards.forEach((card) => card.classList.toggle('is-hidden', !(f === 'all' || card.dataset.domain.split(' ').includes(f))))
       ;['champions', 'contributors'].forEach((key) => {
         const list = main.querySelector(`[data-list="${key}"]`)
         const empty = main.querySelector(`[data-empty="${key}"]`)
