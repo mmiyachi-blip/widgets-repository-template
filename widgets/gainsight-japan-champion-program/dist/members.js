@@ -73,6 +73,7 @@ export function parseMember(item) {
     headline: one[0] || '', motto: (one[1] || '').replace(/^[「『]|[」』]$/g, ''),
     story: secs['経歴']?.paras || [], signature: (secs['代表的な成果']?.paras || [])[0] || '',
     initiatives, stats, highlights,
+    publishedAt: Date.parse(item.publishedAt || item.createdAt || '') || 0,
     now: (secs['今挑戦していること']?.paras || [])[0] || '', message: (secs['みなさんへ一言']?.paras || [])[0] || '',
     ask: secs['相談できること']?.items || [],
   }
@@ -137,9 +138,9 @@ export function profilePageHtml(m) {
 <section class="block"><div class="wrap readable profile-content" data-profile-content="">${profileHtml(m)}</div></section>`
 }
 
-/** API の記事一覧 → 人物の一覧(Champion を先に) */
+/** API の記事一覧 → 人物の一覧(掲載日の古い順。Champion と Contributor は表示するときに分ける) */
 export function membersFromItems(items) {
   const list = []
   for (const it of items || []) { try { const m = parseMember(it); if (m) list.push(m) } catch (e) { /* 読めない記事は飛ばす */ } }
-  return list
+  return list.sort((a, b) => a.publishedAt - b.publishedAt)
 }
